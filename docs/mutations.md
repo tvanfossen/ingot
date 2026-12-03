@@ -1675,3 +1675,22 @@ remove a key from the generic 1.0 tables.
 | CK3 | src/contract/refuse_rights.rs | `    let [Some(cmd), Some(result), Some(dedupe)] = found else {\n        return None;\n    };\n    Some([cmd, result, dedupe])` | `    Some(found.map(\|i\| i.unwrap_or(0)))` | a command with an unresolved key ID is not checked further (reported, then fallback to the first key) | KILLED | a_command_whose_command_key_is_missing_is_refused a_command_whose_result_key_is_missing_is_refused |
 | CK4 | src/contract/refuse_rights.rs | `const COMMAND_PARTS: [&str; 3] = ["command", "result", "dedupe"];` | `const COMMAND_PARTS: [&str; 3] = ["command", "dedupe", "result"];` | the refusal names the right part | KILLED | a_command_whose_dedupe_key_is_missing_is_refused a_command_whose_result_key_is_missing_is_refused |
 | CK5 | src/contract/refuse_rights.rs | `    for ((part, id), index) in COMMAND_PARTS.iter().zip(command.keys).zip(found) {` | `    for ((part, id), index) in COMMAND_PARTS.iter().zip(command.keys.map(\|_\| 0u32)).zip(found) {` | the refusal names the unresolved ID | KILLED | a_command_whose_command_key_is_missing_is_refused a_command_whose_dedupe_key_is_missing_is_refused a_command_whose_result_key_is_missing_is_refused |
+
+## Per-principal tinyfsm event lists in contract mode (REQ-ING-EVT-004)
+
+One mechanism per mutation, restored from a scratch copy, test commands
+`--test contract_tinyfsm` (EV6: `--bin ingot groups_split`). The observed red is the new
+`tests/contract_tinyfsm.rs` before the code: five of its six tests failed (no `tinyfsm/` output;
+the C++ unit failed on the missing `dm_key_event_list_integrator.hpp`), exit 101. The sixth
+(nothing without the flag) passed before the code by construction; EV2 is its kill. EV1, EV3
+and EV4 were re-run on the final text after `write` was split for knots.
+
+| id | file | from | to | mechanism | status | killed by |
+|---|---|---|---|---|---|---|
+| EV1 | src/contract/tinyfsm.rs | `tables.rights[p][i] & READ != 0` | `tables.rights[p][i] & READ == 0 \|\| true` | a principal's list holds only the keys it may read | KILLED | a_principal_s_list_follows_its_read_grant each_principal_s_list_is_exactly_the_keys_it_may_read every_principal_s_list_instantiates_in_one_translation_unit the_header_declares_exactly_the_structs_the_lists_use |
+| EV2 | src/contract/mod.rs | `    if opts.emit_tinyfsm {` | `    if true {` | the headers are written only with --emit-tinyfsm | KILLED | nothing_is_emitted_without_the_flag_or_for_a_refused_contract |
+| EV3 | src/contract/tinyfsm.rs | `principals.clone().any(\|p\| reads(tables, p, i))` | `principals.clone().any(\|p\| reads(tables, p, i)) \|\| true` | the struct header holds only keys some principal may read | KILLED | the_header_declares_exactly_the_structs_the_lists_use |
+| EV4 | src/contract/tinyfsm.rs | `    ctx.insert("commit", commit);` | `` | the headers carry the ingot commit | KILLED | the_files_carry_the_ingot_version_and_commit |
+| EV5 | src/contract/tinyfsm.rs | `ident(&key.path).to_uppercase()` | `ident(&key.path)` | the struct is FSM_EVENT_ and the upper-cased path | KILLED | a_principal_s_list_follows_its_read_grant each_principal_s_list_is_exactly_the_keys_it_may_read the_header_declares_exactly_the_structs_the_lists_use |
+| EV6 | src/codegen/events.rs | `key.namespace.to_uppercase()` | `key.namespace.clone()` | groups compare upper-cased namespaces | KILLED | groups_split_on_namespace_or_class_change |
+| EV7 | templates/dm_key_event_list.hpp | `#ifndef {{ list.guard }}` / `#define {{ list.guard }}` | `INGOT_DM_KEY_EVENT_LIST_HPP` (model mode's guard) | each principal's list has its own include guard, so several share one translation unit | KILLED | every_principal_s_list_instantiates_in_one_translation_unit |
