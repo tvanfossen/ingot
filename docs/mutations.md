@@ -1694,3 +1694,31 @@ and EV4 were re-run on the final text after `write` was split for knots.
 | EV5 | src/contract/tinyfsm.rs | `ident(&key.path).to_uppercase()` | `ident(&key.path)` | the struct is FSM_EVENT_ and the upper-cased path | KILLED | a_principal_s_list_follows_its_read_grant each_principal_s_list_is_exactly_the_keys_it_may_read the_header_declares_exactly_the_structs_the_lists_use |
 | EV6 | src/codegen/events.rs | `key.namespace.to_uppercase()` | `key.namespace.clone()` | groups compare upper-cased namespaces | KILLED | groups_split_on_namespace_or_class_change |
 | EV7 | templates/dm_key_event_list.hpp | `#ifndef {{ list.guard }}` / `#define {{ list.guard }}` | `INGOT_DM_KEY_EVENT_LIST_HPP` (model mode's guard) | each principal's list has its own include guard, so several share one translation unit | KILLED | every_principal_s_list_instantiates_in_one_translation_unit |
+
+## Event keys, TIV 2.0 and SDK key lists by class (REQ-ING-EVK-001..004, REQ-ING-SDK-007)
+
+One mechanism per mutation, restored from a scratch copy, test commands
+`--test contract_event_keys`, `--test contract_tinyfsm` and `--test contract_sdk` filtered to the
+test named. No separate red run: the tests were written after the code, so each mechanism's kill
+below is the evidence that its test detects it. EVK1 is killed first by the C table walk
+(`check_tables.c` finds event_queue_bound without a flagged key) before the Rust flag assertion.
+EVK11, EVK12, EVK13 and EVK16 were re-run on the final tests after they were split for knots.
+
+| id | file | from | to | mechanism | status | killed by |
+|---|---|---|---|---|---|---|
+| EVK1 | src/contract/keys.rs | `\| bit(self.event, KF_EVENT)` | `\| bit(false, KF_EVENT)` | an event key's row carries DMT_KF_EVENT | KILLED | an_event_key_carries_the_flag_and_only_it_does |
+| EVK2 | src/contract/refuse_model.rs | `key.ty == KeyType::Struct,` | `key.ty == KeyType::Struct && false,` | a struct event key is refused | KILLED | each_event_key_refusal_names_the_key_and_writes_nothing |
+| EVK3 | src/contract/refuse_model.rs | `key.persist != Persist::None \|\| key.survives_reset,` | `key.persist != Persist::None,` | an event key with survives_reset is refused | KILLED | each_event_key_refusal_names_the_key_and_writes_nothing |
+| EVK4 | src/contract/refuse_model.rs | `key.rate_per_day == 0,` | `key.rate_per_day == 1,` | an event key without a write_rate is refused | KILLED | each_event_key_refusal_names_the_key_and_writes_nothing |
+| EVK5 | src/contract/refuse_model.rs | `!key.default.is_empty(),` | `false,` | an event key with a default is refused | KILLED | each_event_key_refusal_names_the_key_and_writes_nothing |
+| EVK6 | src/contract/bounds.rs | `**bits & READ != 0 && tables.keys[*i].event == event)` | `**bits & READ != 0)` | queue_bound and event_queue_bound each count their own class | KILLED | the_event_queue_bound_counts_the_readable_event_keys_only |
+| EVK7 | src/contract/bounds.rs | `if readable(tables, p, true).next().is_none() {` | `if false {` | a principal reading no event key has event_queue_bound 0 | KILLED | the_event_queue_bound_counts_the_readable_event_keys_only |
+| EVK8 | src/contract/bounds.rs | `.filter(\|&i\| !tables.keys[i].event)` | (deleted) | no event key in the in-process snapshot floor | KILLED | event_keys_raise_the_in_process_queue_floor_but_not_the_snapshot_floor |
+| EVK9 | src/contract/bounds.rs | `queue_bytes(tables, p, false) + queue_bytes(tables, p, true)` | `queue_bytes(tables, p, false)` | the in-process queue floor adds the event queue | KILLED | event_keys_raise_the_in_process_queue_floor_but_not_the_snapshot_floor |
+| EVK10 | src/contract/previous.rs | `event_kept(old, new, errors);` | (deleted) | a minor may not change a key's event class | KILLED | a_key_may_not_change_its_event_class_in_a_minor |
+| EVK11 | src/contract/tinyfsm.rs | `edge: Some(key.event),` | `edge: Some(false),` | the tinyfsm struct marks an event key's edge | KILLED | every_struct_marks_an_edge_exactly_for_an_event_key an_event_key_is_listed_like_any_key_and_its_marker_is_read_at_compile_time |
+| EVK12 | src/contract/sdk.rs | `&& !structured && !key.event;` | `&& !structured;` | an event key has no getter | KILLED | an_event_key_has_a_setter_and_no_getter |
+| EVK13 | src/contract/sdk.rs | `(true, _) => "event",` | `(true, _) => "state",` | an event key is in the event class | KILLED | each_principal_s_read_keys_are_listed_by_class |
+| EVK14 | src/contract/emit.rs | `..., event_queue_bound(tables, i)` | `..., 0` | the principal row carries event_queue_bound | KILLED | the_event_queue_bound_counts_the_readable_event_keys_only |
+| EVK15 | src/contract/snapshot.rs | `event: k.event,` | `event: false,` | contract.json states the event class | KILLED | an_event_key_carries_the_flag_and_only_it_does |
+| EVK16 | src/contract/sdk.rs | `for k in keys.iter().filter(\|k\| k.read) {` | `for k in keys.iter() {` | read_by_class holds only readable keys | KILLED | each_principal_s_read_keys_are_listed_by_class |
