@@ -1,5 +1,6 @@
-//! `--emit-tinyfsm` in contract mode: `tinyfsm/dm_key_events.hpp`, one empty tinyfsm event
-//! struct per key some principal may read, and per principal
+//! `--emit-tinyfsm` in contract mode: `tinyfsm/dm_key_events.hpp`, one tinyfsm event struct
+//! per key some principal may read, marked `edge` true for an event key and false for a state
+//! key, and per principal
 //! `tinyfsm/dm_key_event_list_<principal>.hpp`, the (key ID, event) type list of exactly the keys
 //! it may read. A principal's read grants are its event filter.
 
@@ -16,7 +17,8 @@ use tera::{Context, Tera};
 /// The output subdirectory of the event headers.
 pub const DIR: &str = "tinyfsm";
 
-/// The event key of `key`: its literal ID, `FSM_EVENT_<PATH>` and its namespace and class.
+/// The event key of `key`: its literal ID, `FSM_EVENT_<PATH>`, its namespace and class, and
+/// whether it is an edge (an event key) or a state change.
 ///
 /// @return the event key the templates render for `key`
 fn event_key(key: &Key) -> EventKey {
@@ -28,6 +30,7 @@ fn event_key(key: &Key) -> EventKey {
         fsm_event_name: format!("FSM_EVENT_{}", ident(&key.path).to_uppercase()),
         namespace,
         class,
+        edge: Some(key.event),
     }
 }
 

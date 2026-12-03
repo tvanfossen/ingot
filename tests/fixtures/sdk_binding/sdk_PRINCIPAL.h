@@ -28,8 +28,19 @@ store_status_t sdk_{{ p }}_init(store_client_t *c, const char *endpoint);
 
 /** Connect and run the handshake with this principal's identity; `token` is its connect token (0 for the uid itself). */
 store_status_t sdk_{{ p }}_connect(store_client_t *c, uint64_t token);
+
+/* The key IDs it may read, by class: the key lists of a selective subscription. */
+{%- for class, keys in read_by_class %}
+#define SDK_{{ guard }}_READ_{{ class | upper }}_COUNT {{ keys | length }}u
+#define SDK_{{ guard }}_READ_{{ class | upper }}_KEYS {% for k in keys %}{{ k.key }}{% if not loop.last %}, {% endif %}{% endfor %}
+{%- endfor %}
+
+/* Every key it has a right on: class and rights. */
+{%- for k in keys %}
+#define SDK_{{ guard }}_KEY_{{ k.name | upper }} {{ k.key }} /* {{ k.class }}{% if k.read %} r{% endif %}{% if k.write %} w{% endif %} */
+{%- endfor %}
 {% for a in accessors %}
-/* {{ a.path }} */
+/* {{ a.path }}{% if a.event %}: an event key, every write delivered, no stored value{% endif %} */
 {%- if a.form == "scalar" %}
 {%- if a.get %}
 store_status_t sdk_{{ p }}_get_{{ a.name }}(store_client_t *c, {{ a.ctype }} *out, uint64_t *seq);

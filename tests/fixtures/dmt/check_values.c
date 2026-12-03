@@ -82,6 +82,7 @@ static void principal(size_t p, uint32_t uid, uint16_t token, uint8_t kind, uint
     EXPECT(q->uid == uid && q->token == token && q->kind == kind && q->flags == flags);
     EXPECT(q->heartbeat_key == hb && q->heartbeat_window_ms == window);
     EXPECT(q->latency_budget_ms == latency && q->queue_bound == 16u && q->reserved0 == 0u);
+    EXPECT(q->event_queue_bound == 0u);
     EXPECT(dmt_principal_names[p] != NULL && strcmp(dmt_principal_names[p], name) == 0);
 }
 

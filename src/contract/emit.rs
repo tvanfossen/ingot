@@ -1,6 +1,6 @@
 //! Render `dmt_tables.h` and `dmt_tables.c` from resolved tables.
 
-use super::bounds::queue_bound;
+use super::bounds::{event_queue_bound, queue_bound};
 use super::digest::digests;
 use super::log_streams;
 use super::model::Tables;
@@ -52,17 +52,19 @@ fn key_rows(tables: &Tables) -> (Vec<String>, Vec<u8>) {
 }
 
 /// The `dmt_principals` rows.
+///
+/// @return one initialiser per principal.
 fn principal_rows(tables: &Tables) -> Vec<String> {
     (0..tables.principals.len())
         .map(|i| {
             let p = &tables.principals[i];
             format!(
-                "{{ {}u, {}u, {}u, {:#04x}u, {}, {}u, {}u, {}u, {}u, {}u, {}u, {}u, {}u, {}u, {}u, {}u, 0u }}",
+                "{{ {}u, {}u, {}u, {:#04x}u, {}, {}u, {}u, {}u, {}u, {}u, {}u, {}u, {}u, {}u, {}u, {}u, 0u, {}u }}",
                 p.uid, p.token, p.kind.code(), p.flags, id(tables.id_of(p.heartbeat.as_deref())),
                 p.heartbeat_window_ms, queue_bound(tables, i), p.latency_budget_ms,
                 p.caps.inflight_fd, p.caps.inflight_bytes, p.caps.open_fds, p.caps.trace_share_pct,
                 p.resync_k, p.resync_t_ms, p.staging_bound_bytes,
-                p.introduced.minor_in(tables.version.major)
+                p.introduced.minor_in(tables.version.major), event_queue_bound(tables, i)
             )
         })
         .collect()

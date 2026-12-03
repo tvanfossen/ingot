@@ -388,3 +388,139 @@ fn a_struct_key_of_one_variant_has_a_view_on_that_variant_only() {
     assert_eq!(read(&on_a, "app_net"), "\n", "a struct it may only write");
     let _ = fs::remove_dir_all(&dir);
 }
+
+/// @brief The class a key has in a contract.json: `event`, its command part, or `state`.
+fn class_of(key: &serde_json::Value) -> &'static str {
+    let path = key["path"].as_str().unwrap();
+    match (key["event"] == true, key["command"].as_str()) {
+        (true, _) => "event",
+        (false, Some(c)) if c == path => "command",
+        (false, Some(_)) if path.ends_with("_result") => "result",
+        (false, Some(_)) => "dedupe",
+        (false, None) => "state",
+    }
+}
+
+/// @brief (class, key ID as `0x%08XU`) of every key principal `name` may read, in key ID
+/// order, from the contract.json in `gen`.
+fn read_keys(gen: &Path, name: &str) -> Vec<(&'static str, String)> {
+    let json = contract_json(gen);
+    let reads = |k: &&serde_json::Value| {
+        let cell = json["rights"][name][k["path"].as_str().unwrap()].as_str();
+        cell.unwrap_or("").contains('r')
+    };
+    let mut keys: Vec<(u64, &'static str)> = json["keys"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(reads)
+        .map(|k| (k["id"].as_u64().unwrap(), class_of(k)))
+        .collect();
+    keys.sort();
+    keys.into_iter()
+        .map(|(id, class)| (class, format!("{id:#010X}U")))
+        .collect()
+}
+
+/// @brief The key IDs principal `name` may read, by class in name order, every class present.
+fn expected_classes(gen: &Path, name: &str) -> Vec<(String, Vec<String>)> {
+    let keys = read_keys(gen, name);
+    ["command", "dedupe", "event", "result", "state"]
+        .iter()
+        .map(|c| {
+            let ids = keys
+                .iter()
+                .filter(|(k, _)| k == c)
+                .map(|(_, id)| id.clone());
+            (c.to_string(), ids.collect())
+        })
+        .collect()
+}
+
+/// @brief The per-class read lists of an SDK header rendered by the test binding.
+fn rendered_classes(h: &str, guard: &str) -> Vec<(String, Vec<String>)> {
+    let prefix = format!("#define SDK_{guard}_READ_");
+    h.lines()
+        .filter_map(|l| l.strip_prefix(prefix.as_str()))
+        .filter_map(|l| l.split_once("_KEYS"))
+        .map(|(class, ids)| {
+            let ids = ids.split(", ").map(str::trim).filter(|s| !s.is_empty());
+            (class.to_lowercase(), ids.map(String::from).collect())
+        })
+        .collect()
+}
+
+/// @brief Generate the 1.1 model with the event key `drive.state.bump` and the test binding
+/// into `<dir>/gen`; returns the output directory.
+fn generate_with_event_key(dir: &Path) -> PathBuf {
+    let (model, gen) = (dir.join("model"), dir.join("gen"));
+    with_event_key("v1_1", &model, BUMP, &[]);
+    let binding = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sdk_binding");
+    let args = ["--sdk-binding", binding.to_str().unwrap()];
+    let (ok, stderr) = generate(&model.join("contract.toml"), &gen, &args);
+    assert!(ok, "{stderr}");
+    gen
+}
+
+/// @brief Principal `name`'s SDK header lists its read keys by class as contract.json gives
+/// them, and its SDK compiles as strict C11.
+fn check_class_lists(dir: &Path, gen: &Path, name: &str) {
+    let ident = name.replace('.', "_");
+    let h = text(gen, &ident, "h");
+    let want = expected_classes(gen, name);
+    assert_eq!(rendered_classes(&h, &ident.to_uppercase()), want, "{name}");
+    let obj = dir.join(format!("{ident}.o"));
+    let tail = vec!["-c".into(), "-o".into(), obj.display().to_string()];
+    cc(&[includes(gen), sdk(gen, &ident).to_vec(), tail].concat());
+}
+
+#[test]
+fn each_principal_s_read_keys_are_listed_by_class() {
+    let dir = unique_dir("sdk_classes");
+    let gen = generate_with_event_key(&dir);
+    for p in contract_json(&gen)["principals"].as_array().unwrap() {
+        check_class_lists(&dir, &gen, p["name"].as_str().unwrap());
+    }
+    let events = |name: &str| {
+        read_keys(&gen, name)
+            .iter()
+            .filter(|(c, _)| *c == "event")
+            .count()
+    };
+    assert_eq!(
+        (events("app"), events("tool")),
+        (1, 0),
+        "app reads bump, tool none"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn an_event_key_has_a_setter_and_no_getter() {
+    let dir = unique_dir("sdk_event_accessor");
+    let gen = generate_with_event_key(&dir);
+    let writer = text(&gen, "integrator", "h");
+    let has = |h: &str, s: &str| h.contains(s);
+    assert!(
+        has(&writer, "sdk_integrator_set_drive_state_bump("),
+        "{writer}"
+    );
+    assert!(
+        has(&writer, "/* drive.state.bump: an event key"),
+        "{writer}"
+    );
+    assert!(
+        !has(&writer, "sdk_integrator_get_drive_state_bump("),
+        "{writer}"
+    );
+    let reader = text(&gen, "app", "h");
+    assert!(
+        !has(&reader, "_drive_state_bump("),
+        "a reader has no accessor:\n{reader}"
+    );
+    assert!(
+        has(&reader, "#define SDK_APP_KEY_DRIVE_STATE_BUMP "),
+        "{reader}"
+    );
+    let _ = fs::remove_dir_all(&dir);
+}

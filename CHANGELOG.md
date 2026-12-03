@@ -8,6 +8,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.3.0] - 2026-11-16
 
 ### Added
+- Contract mode: event keys. `event = true` on a key makes every write an
+  event delivered to every reader, never coalesced and never in a snapshot,
+  with no stored value. The row carries `DMT_KF_EVENT` (`0x0100`) and
+  contract.json `"event": true`. Each principal gets an `event_queue_bound`
+  (the queue_bound formula over the event keys it may read, 0 when none) in
+  `dmt_principal_t` and contract.json; `queue_bound` and the in-process
+  snapshot floor count state keys only, and the in-process queue floor adds
+  the event queues. An event key that is a struct key, persists, has no
+  `write_rate` or has a default is refused, naming the key, and against
+  `--previous-contract` a key may not change between event and state in a
+  minor.
+- Contract mode `--emit-tinyfsm`: every event struct states
+  `static constexpr bool edge` (true for an event key).
+- Contract mode SDK context: `keys` (every key the principal has a right on,
+  with its class and rights) and `read_by_class` (the keys it may read by
+  class: event, state, command, result, dedupe), for selective subscription
+  lists and key ID defines; an accessor's `event` flag, and no getter on an
+  event key.
 - `--dm-compat` (C targets, opt-in, additive): emits the legacy DM-shaped C
   API as aliases over ingot's store, so code written against DM compiles
   unchanged. Adds `DATAMODEL_GET/SET_<PATH>` and lowercase
@@ -112,6 +130,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   line plus the 24-byte ring record header in its RAM cap.
 
 ### Changed
+- The table interface is TIV 2.0 (`DMT_TIV_MAJOR 2`, `DMT_TIV_MINOR 0`,
+  link symbol `dmt_tiv_major_2`): `DMT_KF_EVENT` is a flag a core must
+  enforce, so a core built for TIV 1 must not accept these tables.
+  `dmt_principal_t` grows to 56 bytes with `event_queue_bound` at offset 52.
 - `ingot --version` also prints the commit the binary was built from.
 - Templates are also compiled into the binary. `--templates` /
   `INGOT_TEMPLATES_DIR` still replaces them with a directory, and model mode

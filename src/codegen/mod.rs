@@ -524,6 +524,7 @@ fn collect_event_keys(key_defs: &[KeyDefRenderable]) -> Vec<EventKey> {
             fsm_event_name: key.define_name.replacen("DM_KEY_", "FSM_EVENT_", 1),
             namespace: key.namespace.clone(),
             class: key.class.clone(),
+            edge: None,
         })
         .collect()
 }

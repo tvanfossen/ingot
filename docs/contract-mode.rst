@@ -43,7 +43,12 @@ bit. A ``write_rate`` (``"<n>/s|min|h|day"``) becomes ``rate_per_day`` and a tok
 ``write_rate`` is refused, and so is a declared ``rate_burst`` of 0, which would switch the
 store's rate limit off (a key or command that wants no limit omits ``write_rate``); for the same
 reason ``[bounds] default_rate_burst`` must be at least 1, whether or not any declaration uses
-it. A command type (``[[classes.commands]]``) creates its command, result
+it. ``event = true`` makes a key an event key (an edge: a bump, a button press): every write is
+an event delivered to every reader, never coalesced, never in a snapshot, and the store keeps no
+value. Its row carries ``DMT_KF_EVENT`` and ``contract.json`` gives it ``"event": true``. An
+event key is a scalar, string or binary key (never a struct), never persists (persistence
+``none``, no ``survives_reset``, not in an MFG namespace), declares a ``write_rate`` (it sizes
+the readers' event queues and caps the writer) and has no default. A command type (``[[classes.commands]]``) creates its command, result
 and dedupe keys with its owner, payload kind and sizes; ``internal`` says why it is never
 requested on the wire. A principal ``owner`` reads the command and is the only principal that
 may write its result, so no sender can answer a command, its own or another's, in the owner's
@@ -288,7 +293,12 @@ Outputs
    (``DMT_LB_*`` backings, ``DMT_LL_*`` levels, ``DMT_LT_*`` flush triggers),
    ``DMT_LOG_PRINCIPAL_CORE`` (``0xFFFF``), ``DMT_LOG_RING_RECORD_HEADER_BYTES`` (``24u``, the
    ring record header the line check counts) and ``dmt_log_stream_t`` (48 bytes; the switch,
-   drop-counter and state key IDs at offsets 24, 28 and 32).
+   drop-counter and state key IDs at offsets 24, 28 and 32). TIV 2.0 adds ``DMT_KF_EVENT``
+   (``0x0100``) and appends ``event_queue_bound`` to ``dmt_principal_t`` (56 bytes, offset 52):
+   the queue_bound formula over the event keys the principal may read, 0 when it reads none,
+   while ``queue_bound`` counts its state keys only. It is a major because a core built for
+   major 1 would ignore the flag and store events as state; the tables' link symbol is
+   ``dmt_tiv_major_2``, so such a core fails to link.
 
 ``dmt_tables.h``, ``dmt_tables.c``
    Keys, defaults, reserved IDs, principals, rights, caps, commands, well-known roles and
@@ -385,12 +395,18 @@ Outputs
    store runtime. Besides the accessors and submit helpers, the context lists an event view for
    each struct key the principal may read: a struct value has no getter and reaches a reader only
    as a delivered event, and the view tells the reader which key an event carries and gives its
-   whole value (a declared header included), so no consumer writes a key ID by hand.
+   whole value (a declared header included), so no consumer writes a key ID by hand. ``keys``
+   lists every key the principal has a right on (name, path, ID, class, ``read``, ``write``) and
+   ``read_by_class`` the keys it may read under each class (``event``, ``state``, ``command``,
+   ``result``, ``dedupe``; every class present, empty when it has none), the key lists of a
+   selective subscription. An event key's accessor says ``event``: it has no getter (the store
+   keeps no value of it) and its setter emits the event.
 
 ``tinyfsm/`` (with ``--emit-tinyfsm``)
-   ``dm_key_events.hpp`` declares an empty ``tinyfsm::Event`` struct
+   ``dm_key_events.hpp`` declares a ``tinyfsm::Event`` struct
    ``FSM_EVENT_<NAMESPACE>_<CLASS>_<KEY>`` for every key some principal may read, grouped by
-   namespace and class in key ID order. Each principal gets ``dm_key_event_list_<principal>.hpp``
+   namespace and class in key ID order; each states ``static constexpr bool edge``, true for an
+   event key and false for a state key, so a consumer tells an edge from a state change. Each principal gets ``dm_key_event_list_<principal>.hpp``
    (dots in the name become underscores): ``dm_event_list_<principal><KE, L>`` pairs every key it
    may read, on the selected variant, with its struct as ``L<KE<0x<ID>U, FSM_EVENT_...>, ...>`` in
    key ID order, and ``dm_event_count_<principal>`` is its length. A principal's read grants are its
@@ -409,7 +425,8 @@ Versions
 Within a major a contract only grows: keys, principals and rights are added at a new minor,
 existing keys keep their ID, persistence, limits (ranges and sets may widen), enum values and
 well-known roles and struct value header (a header added, removed, reordered, renamed or
-retyped is a major, as a type change is), a command keeps its outcomes (it may gain outcomes, or
+retyped is a major, as a type change is), a key stays an event key or a state key (every reader
+of it changes otherwise, so that is a major), a command keeps its outcomes (it may gain outcomes, or
 name them for the first time), error bits stay, and the shadow mapping only grows: a mapped key keeps its path
 entries and wire attributes, its paths and accept aliases may be added to, and every echo,
 constant, topic, command and payload row stays as it was. A topic var may name an enum for the
@@ -434,6 +451,8 @@ Every rule above has a refusal, grouped as follows:
   enum, outcome or topic var enum constant that is not a C identifier, longer than 63
   characters, or named twice; a write rate that is not ``"<n>/s|min|h|day"`` within u32 per day,
   and a ``rate_burst`` (on a key or a command type) without a ``write_rate`` or of 0.
+* **Event keys:** an event key that is a struct key, persists, has no ``write_rate`` or has a
+  default, each naming the key.
 * **Struct value headers:** a header on a key that is not a struct, an empty header, a field type
   other than bool and the 8-, 16- and 32-bit integers, a field name that is not a C identifier or
   is repeated, a header of ``max_size`` bytes or more, and a generated name longer than 63

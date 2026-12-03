@@ -4,7 +4,8 @@
 use super::schema::{KeyType, Kind, Persist, PrincipalFlag, Role};
 
 /// The table interface version `dmt_types.h` states (contract.json and the keyspace files too).
-pub const TIV: &str = "1.1";
+/// 2.0: the event key flag, which an older core would ignore, and event_queue_bound.
+pub const TIV: &str = "2.0";
 
 /// `DMT_KF_*` key flags.
 pub const KF_SECRET: u16 = 0x0001;
@@ -15,6 +16,7 @@ pub const KF_CMD: u16 = 0x0010;
 pub const KF_CMD_RESULT: u16 = 0x0020;
 pub const KF_CMD_DEDUPE: u16 = 0x0040;
 pub const KF_MFG: u16 = 0x0080;
+pub const KF_EVENT: u16 = 0x0100;
 
 /// `DMT_X_*` transport mask bits.
 pub const X_UNIX: u8 = 0x01;

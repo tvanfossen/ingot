@@ -69,6 +69,7 @@ fn keys_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
         match cur_keys.get(old.path.as_str()) {
             Some(new) => {
                 key_unchanged(old, new, errors);
+                event_kept(old, new, errors);
                 limits_kept(old, new, errors);
                 header_kept(old, new, errors);
                 previous_shadow::key_mapping_kept(old, new, errors);
@@ -169,6 +170,20 @@ fn key_unchanged(old: &KeyJson, new: &KeyJson, errors: &mut Errors) {
             "{}: ID, type, introduced_in, persistence, secret, survives-reset, interval, alias, error bit, \
              command, enum values or a smaller max_size changed in a minor",
             old.path
+        ));
+    }
+}
+
+/// An existing key stays an event key or a state key: a reader of an event key handles every
+/// write, a reader of a state key the latest value, so a change breaks every reader (a major).
+fn event_kept(old: &KeyJson, new: &KeyJson, errors: &mut Errors) {
+    let class = |event: bool| if event { "an event key" } else { "a state key" };
+    if old.event != new.event {
+        errors.push(format!(
+            "{}: {} became {} in a minor (a major: every reader of it changes)",
+            old.path,
+            class(old.event),
+            class(new.event)
         ));
     }
 }

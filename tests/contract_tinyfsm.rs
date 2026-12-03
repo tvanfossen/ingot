@@ -74,13 +74,26 @@ fn list_rows(hpp: &str) -> Vec<(u32, String)> {
         .collect()
 }
 
-/// @brief Event struct names, in order, from a `dm_key_events.hpp`.
-fn event_structs(hpp: &str) -> Vec<String> {
+/// @brief (name, edge marker) of every event struct, in order, from a contract-mode
+/// `dm_key_events.hpp`; panics on a struct without a marker.
+fn marked_structs(hpp: &str) -> Vec<(String, bool)> {
     hpp.lines()
         .filter_map(|l| l.strip_prefix("struct "))
-        .filter_map(|l| l.strip_suffix(" : tinyfsm::Event { };"))
-        .map(str::to_string)
+        .map(|l| {
+            let (name, body) = l.split_once(" : tinyfsm::Event { ").expect("event struct");
+            let edge = match body {
+                "static constexpr bool edge = true; };" => true,
+                "static constexpr bool edge = false; };" => false,
+                other => panic!("{name}: no edge marker in '{other}'"),
+            };
+            (name.to_string(), edge)
+        })
         .collect()
+}
+
+/// @brief Event struct names, in order, from a contract-mode `dm_key_events.hpp`.
+fn event_structs(hpp: &str) -> Vec<String> {
+    marked_structs(hpp).into_iter().map(|(n, _)| n).collect()
 }
 
 #[test]
@@ -248,6 +261,59 @@ fn every_principal_s_list_instantiates_in_one_translation_unit() {
     }
     source += "int main() { return 0; }\n";
     let file = dir.join("lists.cpp");
+    fs::write(&file, source).unwrap();
+    compile_lists(&dir, &gen, &file);
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// @brief Generate the 1.1 model with the event key `drive.state.bump` into `<dir>/gen` with
+/// `--emit-tinyfsm`; returns the output directory.
+fn generate_with_event_key(dir: &Path) -> std::path::PathBuf {
+    let (model, gen) = (dir.join("model"), dir.join("gen"));
+    with_event_key("v1_1", &model, BUMP, &[]);
+    let (ok, stderr) = generate(&model.join("contract.toml"), &gen, &["--emit-tinyfsm"]);
+    assert!(ok, "{stderr}");
+    gen
+}
+
+/// @brief (event struct, event flag) of every key in the contract.json of `gen`.
+fn events_by_struct(gen: &Path) -> Vec<(String, bool)> {
+    let json = contract_json(gen);
+    let keys = json["keys"].as_array().unwrap();
+    keys.iter()
+        .map(|k| (event_of(k["path"].as_str().unwrap()), k["event"] == true))
+        .collect()
+}
+
+#[test]
+fn every_struct_marks_an_edge_exactly_for_an_event_key() {
+    let dir = unique_dir("tinyfsm_edge");
+    let gen = generate_with_event_key(&dir);
+    let events = events_by_struct(&gen);
+    let header = fs::read_to_string(gen.join("tinyfsm/dm_key_events.hpp")).unwrap();
+    let marked = marked_structs(&header);
+    assert!(marked.contains(&("FSM_EVENT_DRIVE_STATE_BUMP".into(), true)));
+    for struct_edge in &marked {
+        assert!(events.contains(struct_edge), "{struct_edge:?}");
+    }
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn an_event_key_is_listed_like_any_key_and_its_marker_is_read_at_compile_time() {
+    let dir = unique_dir("tinyfsm_edge_cxx");
+    let gen = generate_with_event_key(&dir);
+    let rows = readable(&gen, "app");
+    assert!(rows.iter().any(|(_, e)| e == "FSM_EVENT_DRIVE_STATE_BUMP"));
+    assert_eq!(list_rows(&list_text(&gen, "app")), rows);
+    fs::write(dir.join("tinyfsm.hpp"), TINYFSM_STUB).unwrap();
+    let source = format!(
+        "{CONSUMER}#include \"dm_key_event_list_app.hpp\"\n\
+         static_assert(FSM_EVENT_DRIVE_STATE_BUMP::edge, \"an edge\");\n\
+         static_assert(!FSM_EVENT_DRIVE_STATE_SPEED::edge, \"a state change\");\n\
+         int main() {{ return 0; }}\n"
+    );
+    let file = dir.join("edges.cpp");
     fs::write(&file, source).unwrap();
     compile_lists(&dir, &gen, &file);
     let _ = fs::remove_dir_all(&dir);

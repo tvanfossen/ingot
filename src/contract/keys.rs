@@ -8,8 +8,8 @@ use super::schema::{
 };
 use super::types::{
     wk_index, Version, CMD_HEADER_BYTES, DEDUPE_ENTRY_BYTES, KF_ALIAS, KF_CMD, KF_CMD_DEDUPE,
-    KF_CMD_RESULT, KF_ENUM, KF_MFG, KF_SECRET, KF_SURVIVES_RESET, RESULT_HEADER_BYTES, X_INPROC,
-    X_UART, X_UNIX,
+    KF_CMD_RESULT, KF_ENUM, KF_EVENT, KF_MFG, KF_SECRET, KF_SURVIVES_RESET, RESULT_HEADER_BYTES,
+    X_INPROC, X_UART, X_UNIX,
 };
 use super::value::{encode_default, parse_rate};
 use super::wire::{self, KeyWire};
@@ -65,6 +65,8 @@ pub struct Key {
     pub wire: KeyWire,
     /// The fixed header a struct value starts with, when declared.
     pub header: Option<Vec<HeaderField>>,
+    /// An event key: every write delivered, never coalesced, no stored value.
+    pub event: bool,
 }
 
 impl Key {
@@ -82,6 +84,7 @@ impl Key {
             | bit(self.alias_of.is_some(), KF_ALIAS)
             | bit(self.enum_values.is_some(), KF_ENUM)
             | bit(self.mfg, KF_MFG)
+            | bit(self.event, KF_EVENT)
     }
 
     /// `DMT_X_*` mask: struct keys need the socket's fd passing; secrets never cross UART.
@@ -170,6 +173,7 @@ impl ClassCtx<'_> {
             error: None,
             wire: KeyWire::default(),
             header: None,
+            event: false,
         }
     }
 }
@@ -228,6 +232,7 @@ pub fn declared_key(ctx: &ClassCtx, def: &KeyDef, errors: &mut Errors) -> Key {
 
 /// Copy the declared attributes that need no resolution onto `key`.
 fn copy_attributes(key: &mut Key, def: &KeyDef) {
+    key.event = def.event;
     key.persist = def.persistence.unwrap_or(key.persist);
     key.deferred_ms = def.deferred_ms.unwrap_or(key.deferred_ms);
     key.secret = def.secret;
