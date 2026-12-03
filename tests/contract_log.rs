@@ -1,6 +1,6 @@
 //! Log streams, the core's and the principals': the dmt_log_streams table per variant, its
 //! independence from the digests and keyspace files, contract.json, the RAM budget, the flash
-//! bounds, the state keys, the key roles and every refusal (REQ-ING-LOG-001..009).
+//! bounds, the state keys, the key roles and every refusal.
 
 mod common;
 
@@ -61,7 +61,7 @@ const CASES: &[Case] = &[
     ("contract.toml", INTEGRATOR_LOG, "[principals.log]\nbacking_by_variant = { sku_c = \"ring\" }\nbacking = \"ring\"", "sku_a", "log stream integrator: variant sku_c is not declared"),
     ("contract.toml", "ram_cap_bytes = 4096\nmax_line_bytes = 256", "ram_cap_bytes = 4096\nmax_line_bytes = 0", "sku_a", "log stream app_cloud: max_line_bytes 0 must be above 0 and, with the 24-byte ring record header, within ram_cap_bytes 4096"),
     ("contract.toml", "ram_cap_bytes = 4096\nmax_line_bytes = 256", "ram_cap_bytes = 4096\nmax_line_bytes = 4097", "sku_a", "log stream app_cloud: max_line_bytes 4097 must be above 0 and, with the 24-byte ring record header, within ram_cap_bytes 4096"),
-    // REQ-ING-LOG-010: one byte too long for one ring record, on a ring and on a flash stream
+    // one byte too long for one ring record, on a ring and on a flash stream
     ("contract.toml", "ram_cap_bytes = 4096\nmax_line_bytes = 256", "ram_cap_bytes = 4096\nmax_line_bytes = 4073", "sku_a", "log stream app_cloud: max_line_bytes 4073 must be above 0 and, with the 24-byte ring record header, within ram_cap_bytes 4096"),
     ("contract.toml", "ram_cap_bytes = 8192\nmax_line_bytes = 256", "ram_cap_bytes = 8192\nmax_line_bytes = 8169", "sku_a", "log stream integrator: max_line_bytes 8169 must be above 0 and, with the 24-byte ring record header, within ram_cap_bytes 8192"),
     ("contract.toml", "max_line_bytes = 256\ndefault_level_ram = [\"error\", \"warning\", \"info\"]\ndefault_level_file", "max_line_bytes = 16385\ndefault_level_ram = [\"error\", \"warning\", \"info\"]\ndefault_level_file", "sku_a", "log stream integrator: max_line_bytes 16385 must be within flash_seg_bytes 16384 and flash_rate_burst_bytes 16384"),
@@ -71,19 +71,19 @@ const CASES: &[Case] = &[
     ("contract.toml", APP_CLOUD_TAIL, "state_key = \"core.diag.log_app_cloud_state\"\nintroduced_in = \"1\"", "sku_a", "log stream app_cloud: introduced_in '1' is not a"),
     ("contract.toml", APP_CLOUD_LOG, "[principals.log]\nsize = 1\nallowed_backings = [\"ring\"]", "sku_a", "unknown field `size`"),
     ("contract.toml", APP_CLOUD_LOG, "[principals.log]\nflush = [\"sometimes\"]\nallowed_backings = [\"ring\"]", "sku_a", "unknown variant `sometimes`"),
-    // REQ-ING-LOG-006: the core's stream takes part in the names, refusals and budgets
+    // the core's stream takes part in the names, refusals and budgets
     ("contract.toml", CORE_LOG, "[core_log]\nname = \"integrator\"\nbacking = \"ring\"", "sku_a", "log stream name integrator is used twice"),
     ("contract.toml", CORE_LOG, "[core_log]\nallowed_backings = [\"ring\"]\nbacking = \"flash_group\"", "sku_a", "log stream core: backing flash_group is not an allowed backing on this variant"),
     ("contract.toml", CORE_LOG, "[core_log]\nbacking_by_variant = { sku_c = \"ring\" }\nbacking = \"ring\"", "sku_a", "log stream core: variant sku_c is not declared"),
     ("contract.toml", "ram_cap_bytes = 2048", "ram_cap_bytes = 2049", "sku_a", "log streams: worst-case RAM 14337 (every stream enabled) is above bounds.log_ram_budget_bytes 14336"),
     ("contract.toml", "state_key = \"core.diag.log_core_state\"\nintroduced_in = \"1.1\"", "state_key = \"core.diag.log_core_state\"\nintroduced_in = \"1.2\"", "sku_a", "log stream core: introduced_in is later than the contract"),
-    // REQ-ING-LOG-007: the state key
+    // the state key
     ("contract.toml", "state_key = \"core.diag.log_app_cloud_state\"\n", "", "sku_a", "missing field `state_key`"),
     ("contract.toml", "state_key = \"core.diag.log_app_cloud_state\"", "state_key = \"core.diag.nope\"", "sku_a", "log stream app_cloud: state_key core.diag.nope is not an unsigned integer key"),
     ("contract.toml", "state_key = \"core.diag.log_app_cloud_state\"", "state_key = \"core.diag.keystore_version\"", "sku_a", "log stream app_cloud: state_key core.diag.keystore_version is not an unsigned integer key"),
     ("contract.toml", "state_key = \"core.diag.log_app_cloud_state\"", "state_key = \"drive.state.trip_count\"", "sku_a", "log stream app_cloud: principal integrator may write state_key drive.state.trip_count"),
     ("contract.toml", "state_key = \"core.diag.log_core_state\"", "state_key = \"drive.state.trip_count\"", "sku_a", "log stream core: principal integrator may write state_key drive.state.trip_count"),
-    // REQ-ING-LOG-008: one log role per key, and no process switches its own stream
+    // one log role per key, and no process switches its own stream
     ("contract.toml", "ctl_key = \"core.log.app_cloud_cfg\"", "ctl_key = \"core.log.core_cfg\"", "sku_a", "log stream app_cloud: ctl_key core.log.core_cfg is also the ctl_key of log stream core"),
     ("contract.toml", "drop_counter_key = \"core.diag.log_app_cloud_drops\"", "drop_counter_key = \"core.diag.log_integrator_drops\"", "sku_a", "log stream app_cloud: drop_counter_key core.diag.log_integrator_drops is also the drop_counter_key of log stream integrator"),
     ("contract.toml", "state_key = \"core.diag.log_app_cloud_state\"", "state_key = \"core.diag.log_core_state\"", "sku_a", "log stream app_cloud: state_key core.diag.log_core_state is also the state_key of log stream core"),
@@ -91,7 +91,7 @@ const CASES: &[Case] = &[
     ("contract.toml", "state_key = \"core.diag.log_core_state\"", "state_key = \"core.diag.log_integrator_drops\"", "sku_a", "log stream integrator: drop_counter_key core.diag.log_integrator_drops is also the state_key of log stream core"),
     ("contract.toml", INTEGRATOR_SWITCHES, "{ key = \"core.log.app_cloud_cfg\", access = \"rw\" },\n  { key = \"core.log.integrator_cfg\", access = \"w\" },", "sku_a", "log stream integrator: principal integrator runs in the stream's own process and may write ctl_key core.log.integrator_cfg"),
     ("contract.toml", APP_SWITCHES, "{ key = \"core.log.integrator_cfg\", access = \"rw\" },\n  { key = \"core.log.app_cloud_cfg\", access = \"rw\" },", "sku_a", "log stream app_cloud: principal app runs in the stream's own process and may write ctl_key core.log.app_cloud_cfg"),
-    // REQ-ING-LOG-009: flush triggers need a flash backing, and flash on trigger needs a trigger
+    // flush triggers need a flash backing, and flash on trigger needs a trigger
     ("contract.toml", APP_CLOUD_LOG, "[principals.log]\nflush = [\"fault\"]\nallowed_backings = [\"ring\"]", "sku_a", "log stream app_cloud: flush triggers need a flash backing, which no variant allows"),
     ("contract.toml", CORE_LOG, "[core_log]\nflush = [\"request\"]\nbacking = \"ring\"", "sku_b", "log stream core: flush triggers need a flash backing, which no variant allows"),
     ("contract.toml", "flush = [\"fault\", \"watchdog\", \"shutdown\", \"error_line\"]\n", "", "sku_a", "log stream integrator: flash_on_trigger is allowed on this variant but no flush trigger is declared"),
@@ -104,7 +104,7 @@ const ACCEPTED: &[(&str, &str, &str, &str)] = &[
     ("contract.toml", "flush = [\"fault\", \"watchdog\", \"shutdown\", \"error_line\"]\n", "", "sku_b"),
     // a token sub-consumer may switch another process's stream
     ("contract.toml", "{ key = \"drive.command.drive\", access = \"rw\" },\n]", "{ key = \"drive.command.drive\", access = \"rw\" },\n  { key = \"core.log.integrator_cfg\", access = \"rw\" },\n]", "sku_a"),
-    // REQ-ING-LOG-010: the longest line and its ring record header fill the ring exactly
+    // the longest line and its ring record header fill the ring exactly
     ("contract.toml", "ram_cap_bytes = 4096\nmax_line_bytes = 256", "ram_cap_bytes = 4096\nmax_line_bytes = 4072", "sku_a"),
     // a variant that allows the stream only off checks no ring record
     ("contract.toml", "ram_cap_bytes = 4096\nmax_line_bytes = 256", "allowed_backings_by_variant = { sku_b = [\"off\"] }\nram_cap_bytes = 4096\nmax_line_bytes = 4097", "sku_b"),
@@ -113,7 +113,6 @@ const ACCEPTED: &[(&str, &str, &str, &str)] = &[
 /// @brief Edits next to a log rule that do not break it: each generation succeeds. integrator
 /// may not write flash on sku_b, yet its flush triggers stand there (log_rows_follow_the_variant
 /// generates sku_b unedited).
-/// @version 1
 #[test]
 fn edits_that_break_no_log_rule_are_accepted() {
     let dir = unique_dir("log_accepted");
@@ -127,7 +126,6 @@ fn edits_that_break_no_log_rule_are_accepted() {
 
 /// @brief Generate the 1.1 model with `edits` applied into `dir`/gen for `variant`; returns
 /// (success, stderr).
-/// @version 1
 fn generate_edited(dir: &Path, edits: &[(&str, &str, &str)], variant: &str) -> (bool, String) {
     let model_dir = dir.join("model");
     edited_copy("v1_1", &model_dir, edits);
@@ -154,20 +152,17 @@ fn every_log_refusal_has_a_triggering_model() {
 }
 
 /// @brief The key ID of `path` in a generation's contract.json, as the tables write it.
-/// @version 1
 fn id_text(gen: &Path, path: &str) -> String {
     format!("{:#010X}U", key_json(gen, path)["id"].as_u64().unwrap())
 }
 
 /// @brief The control, drop-counter and state key IDs of a stream, as the tables write them.
-/// @version 1
 fn key_ids(gen: &Path, ctl: &str, drop: &str, state: &str) -> String {
     let id = |path: &str| id_text(gen, path);
     format!("{}, {}, {}", id(ctl), id(drop), id(state))
 }
 
 /// @brief The core's row: first, with the core principal value, a ring at boot, no flash.
-/// @version 1
 fn core_row(gen: &Path) -> String {
     let keys = key_ids(
         gen,
@@ -181,8 +176,6 @@ fn core_row(gen: &Path) -> String {
 }
 
 /// @brief integrator's row on a variant whose allowed-backing mask is `allowed`.
-/// v2: and its state key.
-/// @version 2
 fn integrator_row(gen: &Path, allowed: &str) -> String {
     let keys = key_ids(
         gen,
@@ -196,8 +189,6 @@ fn integrator_row(gen: &Path, allowed: &str) -> String {
 }
 
 /// @brief app.cloud's row (principal index 2, off at boot, ring allowed, no flash).
-/// v2: and its state key.
-/// @version 2
 fn app_cloud_row(gen: &Path) -> String {
     let keys = key_ids(
         gen,
@@ -264,7 +255,6 @@ const WITHOUT_LOG: &[(&str, &str, &str)] = &[
 ];
 
 /// @brief Assert file `name` is byte-identical in generations `a` and `b`.
-/// @version 1
 fn same_file(a: &Path, b: &Path, name: &str) {
     let read = |d: &Path| fs::read(d.join(name)).unwrap();
     assert!(read(a) == read(b), "{name} differs");

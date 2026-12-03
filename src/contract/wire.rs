@@ -41,20 +41,11 @@ pub struct KeyWire {
 
 /// Whether no path declares a form, a scope or variants (the forms are then left out of the
 /// outputs).
-///
-/// @version 1
-/// @req REQ-ING-SHD-003
-/// @req REQ-ING-SHD-004
 fn all_plain(forms: &[PathForm]) -> bool {
     forms.iter().all(PathForm::plain)
 }
 
 /// The paths of `forms`, in order, each once (entries for disjoint variants may share one).
-///
-/// v2: each once.
-/// @version 2
-/// @req REQ-ING-SHD-003
-/// @req REQ-ING-SHD-004
 fn path_names(forms: &[PathForm]) -> Vec<String> {
     let mut names: Vec<String> = Vec::new();
     for f in forms {
@@ -66,10 +57,6 @@ fn path_names(forms: &[PathForm]) -> Vec<String> {
 }
 
 /// The declared paths of `def` that exist on `variant` (every path for the all-variants build).
-///
-/// @version 1
-/// @req REQ-ING-SHD-003
-/// @req REQ-ING-SHD-004
 fn paths_on(def: &KeyDef, variant: Option<&str>) -> Vec<PathForm> {
     let all = def.shadow.as_ref().map(|p| p.list()).unwrap_or_default();
     all.into_iter()
@@ -79,14 +66,6 @@ fn paths_on(def: &KeyDef, variant: Option<&str>) -> Vec<PathForm> {
 
 /// The wire attributes `def` declares; a shadowed SETTINGS key rejects by echo unless it says
 /// otherwise, and a rendered list's enum is resolved from the key's namespace.
-///
-/// v2: each path's form and scope.
-/// v3: only the paths of the variant.
-/// @version 3
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-SHD-002
-/// @req REQ-ING-SHD-003
-/// @req REQ-ING-SHD-004
 pub fn of(ctx: &ClassCtx, path: &str, def: &KeyDef, errors: &mut Errors) -> KeyWire {
     let shadow_forms = paths_on(def, ctx.variant);
     let shadow = path_names(&shadow_forms);
@@ -114,9 +93,6 @@ pub fn of(ctx: &ClassCtx, path: &str, def: &KeyDef, errors: &mut Errors) -> KeyW
 
 /// The enum of the key's namespace a rendered list indexes, recording an error for an
 /// undefined one.
-///
-/// @version 1
-/// @req REQ-ING-SHD-001
 fn render_enum(
     ctx: &ClassCtx,
     path: &str,

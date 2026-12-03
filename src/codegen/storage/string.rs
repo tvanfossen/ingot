@@ -38,10 +38,6 @@ pub struct StringEntry {
 }
 
 /// Collect string keys from the model, split into RO and RW groups.
-///
-/// v2: keys and their IDs come from the shared codegen::encoded_keys.
-/// @version 2
-/// @req REQ-ING-GEN-006
 pub fn collect_string_storage(
     model: &DataModel,
     ns_id: u16,
@@ -72,10 +68,6 @@ pub fn collect_string_storage(
 }
 
 /// Build one string storage group with its own perfect hash and fixed-size buffers.
-///
-/// v2: the G table is joined by the shared codegen::join_list.
-/// @version 2
-/// @req REQ-ING-GEN-006
 fn build_string_group(keys: &[(u32, &KeyDef)]) -> Result<StringGroup, String> {
     let encoded_keys: Vec<u32> = keys.iter().map(|(k, _)| *k).collect();
     let ph = hash::generate_deterministic(&encoded_keys, 100)
@@ -120,8 +112,6 @@ fn build_string_group(keys: &[(u32, &KeyDef)]) -> Result<StringGroup, String> {
 }
 
 /// Escape a string for use as a C string literal (with quotes).
-/// @version 1
-/// @req REQ-ING-GEN-006
 fn escape_c_string(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');

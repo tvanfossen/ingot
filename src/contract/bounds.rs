@@ -11,9 +11,6 @@ const MS_PER_DAY: u64 = 86_400_000;
 
 /// Queue bound of principal `p`: `max(min_queue, ceil(headroom_pct * SUM rate_per_day *
 /// latency_budget_ms / (100 * 86_400_000)))` over the keys it may read.
-///
-/// @version 1
-/// @req REQ-ING-TIV-007
 pub fn queue_bound(tables: &Tables, p: usize) -> u32 {
     let rate: u64 = readable(tables, p)
         .map(|i| u64::from(tables.keys[i].rate_per_day))
@@ -28,9 +25,6 @@ pub fn queue_bound(tables: &Tables, p: usize) -> u32 {
 }
 
 /// Indices of the keys principal `p` may read.
-///
-/// @version 1
-/// @req REQ-ING-TIV-007
 fn readable(tables: &Tables, p: usize) -> impl Iterator<Item = usize> + '_ {
     tables.rights[p]
         .iter()
@@ -40,9 +34,6 @@ fn readable(tables: &Tables, p: usize) -> impl Iterator<Item = usize> + '_ {
 }
 
 /// Lower bounds of the in-process budgets: (snapshot bytes, queue bytes).
-///
-/// @version 1
-/// @req REQ-ING-TIV-007
 pub fn inproc_floors(tables: &Tables) -> (u64, u64) {
     let inproc: Vec<usize> = (0..tables.principals.len())
         .filter(|&p| tables.principals[p].kind == Kind::Inproc)
@@ -67,9 +58,6 @@ pub fn inproc_floors(tables: &Tables) -> (u64, u64) {
 /// Refuse `[bounds] default_rate_burst = 0`: it is the burst of every write rate without its
 /// own, and a burst of 0 would switch the store's rate limit off on each of them. Refused once,
 /// whether or not any declaration uses the default.
-///
-/// @version 1
-/// @req REQ-ING-TIV-019
 fn default_burst(tables: &Tables, errors: &mut Errors) {
     if tables.bounds.default_rate_burst == 0 {
         errors.push(
@@ -82,15 +70,6 @@ fn default_burst(tables: &Tables, errors: &mut Errors) {
 
 /// Refuse budgets below their lower bounds, log sums above their upper bounds, and a default
 /// burst of 0.
-///
-/// v2: the default burst checked.
-/// v3: the log budgets checked.
-/// @version 3
-/// @req REQ-ING-LOG-002
-/// @req REQ-ING-LOG-003
-/// @req REQ-ING-TIV-007
-/// @req REQ-ING-TIV-010
-/// @req REQ-ING-TIV-019
 pub fn check(tables: &Tables, errors: &mut Errors) {
     default_burst(tables, errors);
     log_budgets(tables, errors);
@@ -147,9 +126,6 @@ pub struct LogSums {
 
 /// The log stream sums of the tables' variant (upper-bounded, unlike the in-process floors).
 ///
-/// @version 1
-/// @req REQ-ING-LOG-002
-/// @req REQ-ING-LOG-003
 /// @return the sums.
 pub fn log_sums(tables: &Tables) -> LogSums {
     let v = tables.variant.as_str();
@@ -171,9 +147,6 @@ pub fn log_sums(tables: &Tables) -> LogSums {
 /// Why `sum` breaks the upper bound `bounds.<name>` (`have`), if it does; `required`: a missing
 /// bound is refused.
 ///
-/// @version 1
-/// @req REQ-ING-LOG-002
-/// @req REQ-ING-LOG-003
 /// @return the refusal, or None.
 fn above(
     name: &str,
@@ -191,10 +164,6 @@ fn above(
 }
 
 /// Refuse log sums above their `[bounds]` upper bounds, and a missing bound the streams need.
-///
-/// @version 1
-/// @req REQ-ING-LOG-002
-/// @req REQ-ING-LOG-003
 fn log_budgets(tables: &Tables, errors: &mut Errors) {
     let s = log_sums(tables);
     let b = &tables.bounds;

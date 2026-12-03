@@ -118,7 +118,6 @@ PIN(offsetof(dmt_log_stream_t, reserved0) == 46);
 
 /**
  * @brief   Check DMT_RIGHTS against the bit layout: key i in byte i/4, read bit 2*(i%4).
- * @version 1
  * @return  0 when every lookup is right, 1 otherwise.
  */
 int main(void)

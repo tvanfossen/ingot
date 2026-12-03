@@ -9,7 +9,6 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// @brief Create a fresh, uniquely-named temp directory for one test.
-/// @version 1
 fn unique_dir(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("ingot_tiv_{tag}_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
@@ -18,7 +17,6 @@ fn unique_dir(tag: &str) -> PathBuf {
 }
 
 /// @brief Run ingot with `args` from `cwd`, returning whether it succeeded.
-/// @version 1
 fn ingot_in(cwd: &Path, args: &[&str]) -> bool {
     Command::new(env!("CARGO_BIN_EXE_ingot"))
         .current_dir(cwd)
@@ -29,7 +27,6 @@ fn ingot_in(cwd: &Path, args: &[&str]) -> bool {
 }
 
 /// @brief Write dmt_types.h into `out` from a working directory with no templates/.
-/// @version 1
 fn emit_types(out: &Path) {
     let cwd = out.parent().expect("output has a parent");
     assert!(
@@ -39,7 +36,6 @@ fn emit_types(out: &Path) {
 }
 
 /// @brief Run the C compiler with `args`, panicking with its stderr on failure.
-/// @version 1
 fn cc(args: &[&str]) {
     let out = Command::new("cc").args(args).output().expect("spawn cc");
     assert!(
@@ -98,8 +94,6 @@ fn frozen_values_layout_and_rights_macro() {
 
 /// @brief Two runs give identical bytes, and the header is its template with only the TIV
 /// constants filled in.
-/// v2: DMT_LOG_RING_RECORD_HEADER_BYTES is rendered from the line check's constant.
-/// @version 2
 #[test]
 fn header_bytes_depend_on_nothing_but_the_tiv() {
     let dir = unique_dir("bytes");

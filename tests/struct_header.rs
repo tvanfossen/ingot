@@ -24,7 +24,6 @@ const EVERY_TYPE: &str =
 /// @brief Copy `version` of the generic model into `dir/model` with `line` (a header and any
 /// other key line) added to drive.map.map_data, generate it into `dir/<tag>` with `extra`, and
 /// return (success, stderr, output directory).
-/// @version 1
 fn with_header(
     version: &str,
     dir: &Path,
@@ -41,7 +40,6 @@ fn with_header(
 }
 
 /// @brief dmt_constants.h of `gen`.
-/// @version 1
 fn constants_h(gen: &Path) -> String {
     fs::read_to_string(gen.join("dmt_constants.h")).unwrap()
 }
@@ -86,7 +84,6 @@ fn without_a_header_dmt_constants_h_has_no_header_code() {
 
 /// @brief Build check_header.c against dmt_constants.h in `gen` as strict C11 (with
 /// -Wconversion) and run it, asserting every check passes; and compile the header as C++.
-/// @version 1
 fn round_trip_in_c(gen: &Path) {
     let check = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/dmt/check_header.c");
     let exe = gen.join("check_header");
@@ -182,7 +179,6 @@ fn the_binding_context_lists_the_headers_a_principal_has_a_right_on() {
 /// @brief Copy the 1.1 model into `dir/model` with `edits` (from, to) to ns/drive.toml and the
 /// namespace files `files` (name, text) added, and generate it (sku_a) into `dir/gen`; returns
 /// (success, stderr, output directory).
-/// @version 1
 fn run_edited(
     dir: &Path,
     edits: &[(&str, &str)],
@@ -204,8 +200,6 @@ fn run_edited(
 
 /// @brief Assert the 1.1 model (sku_a) with `edits` to ns/drive.toml and `files` added is
 /// refused with `expected` in the log, and nothing is generated.
-/// v2: and namespace files added, through run_edited.
-/// @version 2
 fn refused_with(tag: &str, edits: &[(&str, &str)], files: &[(&str, &str)], expected: &str) {
     let dir = unique_dir(&format!("header_refused_{tag}"));
     let (ok, stderr, gen) = run_edited(&dir, edits, files);
@@ -222,19 +216,16 @@ fn refused_with(tag: &str, edits: &[(&str, &str)], files: &[(&str, &str)], expec
 }
 
 /// @brief Assert the 1.1 model with `edits` to ns/drive.toml is refused with `expected`.
-/// @version 1
 fn refused_edits(tag: &str, edits: &[(&str, &str)], expected: &str) {
     refused_with(tag, edits, &[], expected);
 }
 
 /// @brief Assert the 1.1 model with `line` on drive.map.map_data is refused with `expected`.
-/// @version 1
 fn refused(tag: &str, line: &str, expected: &str) {
     refused_edits(tag, &[(MAP_DATA, &format!("{MAP_DATA}{line}"))], expected);
 }
 
 /// @brief Assert the 1.1 model with `edits` to ns/drive.toml generates.
-/// @version 1
 fn accepted(tag: &str, edits: &[(&str, &str)]) {
     let dir = unique_dir(&format!("header_accepted_{tag}"));
     let (ok, stderr, _) = run_edited(&dir, edits, &[]);
@@ -247,7 +238,6 @@ const COMMAND_CLASS: &str = "[[classes]]\nid = \"command\"\n";
 
 /// @brief The edit adding a struct key `id` (index 1, max_size 64, one uint8 field) to the class
 /// drive.map, before the command class.
-/// @version 1
 fn added_key(id: &str) -> (&'static str, String) {
     let key = format!(
         "[[classes.keys]]\nid = \"{id}\"\nkey_index = 1\ntype = \"struct\"\nmax_size = 64\n\
@@ -258,7 +248,6 @@ fn added_key(id: &str) -> (&'static str, String) {
 }
 
 /// @brief A one-field header line.
-/// @version 1
 fn field(name: &str, ty: &str) -> String {
     format!("header = [{{ name = \"{name}\", type = \"{ty}\" }}]\n")
 }
@@ -390,7 +379,6 @@ const RELEASED: &str = "header = [{ name = \"session_id\", type = \"uint32\" }, 
 
 /// @brief Generate 1.0 with `prev_line` on drive.map.map_data as the previous release, then
 /// `version` with `line` against it; returns (success, stderr).
-/// @version 1
 fn against_released(dir: &Path, prev_line: &str, version: &str, line: &str) -> (bool, String) {
     let (ok, stderr, prev) = with_header("v1_0", dir, "prev", prev_line, &[]);
     assert!(ok, "{stderr}");

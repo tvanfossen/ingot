@@ -42,37 +42,21 @@ pub struct PathForm {
 
 impl PathForm {
     /// Whether the path carries the code as an integer.
-    ///
-    /// @version 1
-    /// @req REQ-ING-SHD-003
     pub fn integer(&self) -> bool {
         self.form == Some(WireForm::Integer)
     }
 
     /// Whether the path is in the full document.
-    ///
-    /// v2: through `in_full`, shared with echo rows.
-    /// @version 2
-    /// @req REQ-ING-SHD-003
     pub fn in_full(&self) -> bool {
         in_full(self.scope)
     }
 
     /// Whether the path is in the delta.
-    ///
-    /// v2: through `in_delta`, shared with echo rows.
-    /// @version 2
-    /// @req REQ-ING-SHD-003
     pub fn in_delta(&self) -> bool {
         in_delta(self.scope)
     }
 
     /// Whether the path declares no form, scope or variants.
-    ///
-    /// v2: variants.
-    /// @version 2
-    /// @req REQ-ING-SHD-003
-    /// @req REQ-ING-SHD-004
     pub fn plain(&self) -> bool {
         self.form.is_none() && self.scope.is_none() && self.variants.is_none()
     }
@@ -88,11 +72,6 @@ pub enum PathDecl {
 
 impl PathDecl {
     /// The entry as a path with its declared form, scope and variants.
-    ///
-    /// v2: variants.
-    /// @version 2
-    /// @req REQ-ING-SHD-004
-    /// @req REQ-ING-SHD-003
     fn form(&self) -> PathForm {
         match self {
             PathDecl::Bare(path) => PathForm {
@@ -116,11 +95,6 @@ pub enum Paths {
 
 impl Paths {
     /// The paths with their forms and scopes, in declaration order.
-    ///
-    /// v2: entries may declare a wire form and a scope.
-    /// @version 2
-    /// @req REQ-ING-SHD-001
-    /// @req REQ-ING-SHD-003
     pub fn list(&self) -> Vec<PathForm> {
         match self {
             Paths::One(p) => vec![p.form()],
@@ -205,27 +179,16 @@ pub struct Echo {
 }
 
 /// Whether a row of `scope` (absent: both) is in the full document.
-///
-/// @version 1
-/// @req REQ-ING-SHD-003
-/// @req REQ-ING-SHD-007
 pub fn in_full(scope: Option<Scope>) -> bool {
     scope != Some(Scope::Delta)
 }
 
 /// Whether a row of `scope` (absent: both) is in the delta.
-///
-/// @version 1
-/// @req REQ-ING-SHD-003
-/// @req REQ-ING-SHD-007
 pub fn in_delta(scope: Option<Scope>) -> bool {
     scope != Some(Scope::Full)
 }
 
 /// Whether rows of scopes `a` and `b` (absent: both) meet in a document.
-///
-/// @version 1
-/// @req REQ-ING-SHD-010
 pub fn scopes_meet(a: Option<Scope>, b: Option<Scope>) -> bool {
     (in_full(a) && in_full(b)) || (in_delta(a) && in_delta(b))
 }
@@ -300,9 +263,6 @@ pub enum Direction {
 }
 
 /// The connection a topic uses when the model names none.
-///
-/// @version 1
-/// @req REQ-ING-TOP-001
 fn main_connection() -> String {
     "main".to_string()
 }
@@ -441,9 +401,6 @@ pub enum Body {
 
 impl Default for Body {
     /// Fields of the request.
-    ///
-    /// @version 1
-    /// @req REQ-ING-CMD-001
     fn default() -> Self {
         Body::Kind(BodyKind::Fields)
     }
@@ -466,9 +423,6 @@ pub enum Required {
 
 impl Default for Required {
     /// Optional.
-    ///
-    /// @version 1
-    /// @req REQ-ING-CMD-001
     fn default() -> Self {
         Required::Flag(false)
     }
@@ -554,9 +508,6 @@ pub struct Step {
 impl ShadowCommand {
     /// The row's steps in order: its command (none: STATE writes only) with its arguments, then
     /// each `also` command with its own.
-    ///
-    /// @version 1
-    /// @req REQ-ING-CMD-004
     pub fn steps(&self) -> Vec<(Option<&String>, &[Arg])> {
         let first = (self.command.as_ref(), self.args.as_slice());
         let rest = self
@@ -567,9 +518,6 @@ impl ShadowCommand {
     }
 
     /// Whether any step of the row submits command `path`.
-    ///
-    /// @version 1
-    /// @req REQ-ING-CMD-004
     pub fn submits(&self, path: &str) -> bool {
         self.steps()
             .iter()

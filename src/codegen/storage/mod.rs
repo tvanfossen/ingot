@@ -11,11 +11,6 @@ pub mod string;
 /// Smallest signed C integer type that holds every perfect-hash G value.
 ///
 /// Shared by the boolean, integer and string storage groups, which each emit a G table.
-///
-/// @version 1
-/// @req REQ-ING-GEN-004
-/// @req REQ-ING-GEN-005
-/// @req REQ-ING-GEN-006
 pub(crate) fn select_g_table_type(g: &[i32]) -> &'static str {
     let min = g.iter().copied().min().unwrap_or(0);
     let max = g.iter().copied().max().unwrap_or(0);

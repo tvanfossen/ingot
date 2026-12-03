@@ -10,7 +10,6 @@ _Static_assert(DMT_NUM_RESERVED >= 1, "ID 0 is always reserved");
 
 /**
  * @brief   Whether `id` is a key of the tables (binary search, as a core would).
- * @version 1
  * @return  1 when found, 0 otherwise.
  */
 static int has_key(uint32_t id)
@@ -34,7 +33,6 @@ static int has_key(uint32_t id)
 /**
  * @brief   Whether a command's owner is wrong: the core answers RESET_REQUEST and TRACE_ENABLE
  *          (DMT_OWNER_CORE); every other command has a principal index.
- * @version 1
  * @return  1 when wrong, 0 otherwise.
  */
 static int owner_wrong(const dmt_command_t *c)
@@ -45,8 +43,6 @@ static int owner_wrong(const dmt_command_t *c)
 
 /**
  * @brief   Count violations of the table invariants.
- *          v2: every principal is named (not only UNIX token-0 ones).
- * @version 2
  * @return  0 when the tables are consistent.
  */
 static int violations(void)
@@ -90,7 +86,6 @@ static int violations(void)
 /**
  * @brief   Whether UNIX principal `p` and its uid's totals (when declared) take one value of
  *          `max` bytes in flight.
- * @version 1
  * @return  1 when they do.
  */
 static int takes(size_t p, uint32_t max)
@@ -109,7 +104,6 @@ static int takes(size_t p, uint32_t max)
 /**
  * @brief   Count UNIX principals that may read a struct key but cannot take its largest value in
  *          flight (a store refuses such tables at startup).
- * @version 1
  * @return  the number of (principal, key) violations.
  */
 static int struct_cap_violations(void)
@@ -130,8 +124,6 @@ static int struct_cap_violations(void)
  * @brief   Count violations of one log stream row: a known principal (the core's stream only
  *          as row 0) and keys, OFF and the boot backing allowed, file levels within RAM levels,
  *          a line within the ring.
- *          v2: the core's row and the state key.
- * @version 2
  * @return  the number of violations.
  */
 static int log_row_violations(size_t i, const dmt_log_stream_t *s, const char *name)
@@ -150,8 +142,6 @@ static int log_row_violations(size_t i, const dmt_log_stream_t *s, const char *n
 /**
  * @brief   Count log table violations, and RAM sums above the budgets a store re-checks at
  *          startup: every stream that may be enabled, and every stream enabled at boot.
- *          v2: rows are checked with their index.
- * @version 2
  * @return  the number of violations.
  */
 static int log_violations(void)
@@ -175,9 +165,6 @@ static int log_violations(void)
 
 /**
  * @brief   Walk the tables; the link itself proves every declared table is defined.
- *          v2: struct readers take a struct's largest value in flight.
- *          v3: the log streams.
- * @version 3
  * @return  process exit status: 0 when consistent.
  */
 int main(void)

@@ -12,12 +12,6 @@ use std::collections::BTreeMap;
 pub const SCHEMA_VERSION: &str = "1.0";
 
 /// The SKU-resolved declaration of one variant's tables.
-///
-/// v2: the error groups.
-/// v3: the shadow rows and sizes.
-/// @version 3
-/// @req REQ-ING-KSP-001
-/// @req REQ-ING-SHD-002
 pub fn resolved(tables: &Tables, commit: &str) -> Value {
     let mut doc = header(tables, commit);
     doc.insert("sku".into(), json!(tables.variant));
@@ -37,9 +31,6 @@ pub fn resolved(tables: &Tables, commit: &str) -> Value {
 }
 
 /// The shadow rows and sizes of `tables`, when the model maps anything.
-///
-/// @version 1
-/// @req REQ-ING-SHD-002
 fn insert_shadow(doc: &mut Map<String, Value>, tables: &Tables) {
     if let Some(shadow) = super::shadow::json(tables) {
         doc.insert("shadow".into(), shadow);
@@ -47,12 +38,6 @@ fn insert_shadow(doc: &mut Map<String, Value>, tables: &Tables) {
 }
 
 /// The all-variants declaration: the base model plus, per enum, what each variant changes.
-///
-/// v2: the error groups.
-/// v3: the shadow rows, with the base's sizes (an upper bound of every variant's).
-/// @version 3
-/// @req REQ-ING-KSP-001
-/// @req REQ-ING-SHD-002
 pub fn combined(base: &Tables, variants: &[Tables], commit: &str) -> Value {
     let mut doc = header(base, commit);
     let present = |path: &str| presence(variants, path);
@@ -67,9 +52,6 @@ pub fn combined(base: &Tables, variants: &[Tables], commit: &str) -> Value {
 }
 
 /// Whether the key at `path` exists, by variant.
-///
-/// @version 1
-/// @req REQ-ING-PRS-001
 fn presence(variants: &[Tables], path: &str) -> Value {
     let by: Map<String, Value> = variants
         .iter()
@@ -80,10 +62,6 @@ fn presence(variants: &[Tables], path: &str) -> Value {
 
 /// The fields every keyspace file starts with.
 ///
-/// v2: the table interface version from types::TIV.
-/// @version 2
-/// @req REQ-ING-KSP-001
-/// @req REQ-ING-TIV-001
 /// @return the fields.
 fn header(tables: &Tables, commit: &str) -> Map<String, Value> {
     let units: Vec<Value> = tables
@@ -107,9 +85,6 @@ fn header(tables: &Tables, commit: &str) -> Map<String, Value> {
 }
 
 /// Namespaces, their classes and keys, in ID order; `present` gives each key's presence.
-///
-/// @version 1
-/// @req REQ-ING-KSP-001
 fn namespaces(tables: &Tables, present: &dyn Fn(&str) -> Value) -> Value {
     let list: Vec<Value> = tables
         .layout
@@ -130,9 +105,6 @@ fn namespaces(tables: &Tables, present: &dyn Fn(&str) -> Value) -> Value {
 }
 
 /// One class and its keys (sorted by key ID, which is key-index order within a class).
-///
-/// @version 1
-/// @req REQ-ING-KSP-001
 fn class(
     tables: &Tables,
     ns: &str,
@@ -153,11 +125,6 @@ fn class(
 
 /// One key: identity, type, role, unit and limits, rate, persistence, secrecy, enum, doc and
 /// the shadow wire attributes it declares.
-///
-/// v2: the shadow wire attributes.
-/// @version 2
-/// @req REQ-ING-KSP-001
-/// @req REQ-ING-SHD-001
 fn key(k: &super::keys::Key, present: Value) -> Value {
     let range = k
         .range
@@ -177,10 +144,6 @@ fn key(k: &super::keys::Key, present: Value) -> Value {
 
 /// One enum value: code, name and reported wire string, the member it reports as and its accept
 /// aliases where it has them.
-///
-/// @version 1
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-SHD-005
 fn value_json(code: i64, name: &str, m: &super::enums::Member) -> Value {
     let mut v = json!({"code": code, "name": name, "wire": m.wire});
     if let Some(target) = &m.report_as {
@@ -193,12 +156,6 @@ fn value_json(code: i64, name: &str, m: &super::enums::Member) -> Value {
 }
 
 /// Every enum the keys use, resolved for the tables' variant, by name.
-///
-/// v2: each value's accept aliases, where it has any.
-/// v3: one value by `value_json`.
-/// @version 3
-/// @req REQ-ING-KSP-001
-/// @req REQ-ING-SHD-001
 fn enums(tables: &Tables) -> BTreeMap<String, Value> {
     let mut out = BTreeMap::new();
     for k in &tables.keys {
@@ -220,9 +177,6 @@ fn enums(tables: &Tables) -> BTreeMap<String, Value> {
 
 /// The base enums, each with `overrides.<variant>`: per code, the variant's name and wire
 /// string where they differ, or `present: false` where the variant has no such code.
-///
-/// @version 1
-/// @req REQ-ING-KSP-001
 fn enum_overrides(base: &Tables, variants: &[Tables]) -> Vec<Value> {
     let per_variant: Vec<(&str, BTreeMap<String, Value>)> = variants
         .iter()
@@ -238,9 +192,6 @@ fn enum_overrides(base: &Tables, variants: &[Tables]) -> Vec<Value> {
 }
 
 /// The non-empty per-variant changes to the values of enum `name`.
-///
-/// @version 1
-/// @req REQ-ING-KSP-001
 fn overrides_of(
     name: &str,
     base: &Value,
@@ -260,9 +211,6 @@ fn overrides_of(
 }
 
 /// Enum values by code.
-///
-/// @version 1
-/// @req REQ-ING-KSP-001
 fn by_code(v: &Value) -> BTreeMap<i64, Value> {
     v.as_array()
         .into_iter()
@@ -272,11 +220,6 @@ fn by_code(v: &Value) -> BTreeMap<i64, Value> {
 }
 
 /// Per code: what `variant` changes in `base` values (absent codes are `present: false`).
-///
-/// v2: the variant's value as a whole (accept aliases too), without its code.
-/// @version 2
-/// @req REQ-ING-KSP-001
-/// @req REQ-ING-SHD-001
 fn diff(base: &Value, variant: Option<&Value>) -> Value {
     let (b, v) = (by_code(base), variant.map(by_code).unwrap_or_default());
     let mut out = Map::new();
@@ -295,13 +238,6 @@ fn diff(base: &Value, variant: Option<&Value>) -> Value {
 
 /// Command types: path, command, result and dedupe key IDs, owner, persistence, the wire rows
 /// that reach each one and, for an internal command, why it is not on the wire.
-///
-/// v2: the wire rows and the internal reason.
-/// v3: a row reaches every command it submits, its further commands too.
-/// @version 3
-/// @req REQ-ING-KSP-001
-/// @req REQ-ING-CMD-001
-/// @req REQ-ING-CMD-004
 fn commands(tables: &Tables) -> Value {
     let list: Vec<Value> = tables
         .commands
@@ -318,9 +254,6 @@ fn commands(tables: &Tables) -> Value {
 }
 
 /// Each principal's identity and its rights on every key it may read or write.
-///
-/// @version 1
-/// @req REQ-ING-KSP-001
 fn rights(tables: &Tables) -> Value {
     let list: Vec<Value> = tables
         .principals
@@ -342,9 +275,6 @@ fn rights(tables: &Tables) -> Value {
 }
 
 /// `r`, `w` or `rw` of a non-zero rights cell.
-///
-/// @version 1
-/// @req REQ-ING-KSP-001
 fn access(bits: u8) -> &'static str {
     match (bits & READ != 0, bits & WRITE != 0) {
         (true, true) => "rw",
@@ -355,9 +285,6 @@ fn access(bits: u8) -> &'static str {
 
 /// The head file of a resolved body: version, SKU, the body's SHA-256 (also its ETag) and
 /// its sizes.
-///
-/// @version 1
-/// @req REQ-ING-KSP-001
 pub fn head(tables: &Tables, body: &[u8], gz_len: usize) -> Value {
     use sha2::{Digest, Sha256};
     let hash = super::model::hex(&Sha256::digest(body));
@@ -368,10 +295,6 @@ pub fn head(tables: &Tables, body: &[u8], gz_len: usize) -> Value {
 
 /// The error groups with their bits; in the all-variants file, `overrides.<variant>`
 /// holds a variant's own wire base, and each bit its presence by variant.
-///
-/// @version 1
-/// @req REQ-ING-KSP-001
-/// @req REQ-ING-ERR-001
 fn error_groups(tables: &Tables, variants: &[Tables], present: &dyn Fn(&str) -> Value) -> Value {
     let list: Vec<Value> = tables
         .error_groups
@@ -394,10 +317,6 @@ fn error_groups(tables: &Tables, variants: &[Tables], present: &dyn Fn(&str) -> 
 }
 
 /// The bits of group `id`, by bit: the key and its presence.
-///
-/// @version 1
-/// @req REQ-ING-KSP-001
-/// @req REQ-ING-ERR-001
 fn group_bits(tables: &Tables, id: &str, present: &dyn Fn(&str) -> Value) -> Vec<Value> {
     let mut bits: Vec<(u8, &str)> = tables
         .keys

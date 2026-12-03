@@ -13,12 +13,6 @@ const NOT_A_KEY: &str = ".outbound_unknown_wire = NULL, .telem = NULL, .key = 0x
      .applies = 0x00000000U, .enum_index = DSH_NONE_U16";
 
 /// The JSON text of a constant row: its value, or the image's `"M.m.p"` or body hash.
-///
-/// v2: shared with the topic payload rows.
-/// @version 2
-/// @req REQ-ING-TOP-003
-/// @req REQ-ING-DSH-002
-/// @req REQ-ING-DSH-005
 pub(super) fn constant_json(tables: &Tables, c: &Constant, hash: &str) -> String {
     let v = &tables.version;
     match (&c.value, c.image) {
@@ -32,11 +26,6 @@ pub(super) fn constant_json(tables: &Tables, c: &Constant, hash: &str) -> String
 }
 
 /// `.scope` and `.flags` of a row in the full document and/or the delta, forced or not.
-///
-/// v2: shared with the topic payload rows.
-/// @version 2
-/// @req REQ-ING-TOP-003
-/// @req REQ-ING-DSH-002
 pub(super) fn placement(full: bool, delta: bool, forced: bool) -> String {
     let scope = match (full, delta) {
         (true, true) => "DSH_SC_FULL | DSH_SC_DELTA",
@@ -48,11 +37,6 @@ pub(super) fn placement(full: bool, delta: bool, forced: bool) -> String {
 }
 
 /// A row that is not a key's: its path, kind, constant text, echo index and placement.
-///
-/// v2: shared with the topic payload rows.
-/// @version 2
-/// @req REQ-ING-TOP-003
-/// @req REQ-ING-DSH-002
 pub(super) fn other(
     path: &str,
     kind: &str,
@@ -70,9 +54,6 @@ pub(super) fn other(
 }
 
 /// `.outbound_unknown` and `.outbound_unknown_wire` of a key on a wire-string path.
-///
-/// @version 1
-/// @req REQ-ING-DSH-002
 fn outbound_rule<'k>(key: &'k Key, form: &str) -> (&'static str, Option<&'k str>) {
     let rule = key
         .wire
@@ -87,9 +68,6 @@ fn outbound_rule<'k>(key: &'k Key, form: &str) -> (&'static str, Option<&'k str>
 }
 
 /// The form and enum of a STATE key at `f`: a rendered list reads its own enum.
-///
-/// @version 1
-/// @req REQ-ING-DSH-002
 fn key_form(key: &Key, f: &PathForm, pools: &mut Pools) -> (&'static str, Option<u16>, u16) {
     match (&key.wire.render, &key.wire.render_values) {
         (Some(r), Some(e)) => {
@@ -105,11 +83,6 @@ fn key_form(key: &Key, f: &PathForm, pools: &mut Pools) -> (&'static str, Option
 }
 
 /// One `dsh_reported` row of STATE key `key` at `f`.
-///
-/// v2: shared with the topic payload rows.
-/// @version 2
-/// @req REQ-ING-TOP-003
-/// @req REQ-ING-DSH-002
 pub(super) fn key_row(tables: &Tables, key: &Key, f: &PathForm, pools: &mut Pools) -> String {
     let (form, enum_index, max_items) = key_form(key, f, pools);
     let (rule, wire) = outbound_rule(key, form);
@@ -130,9 +103,6 @@ pub(super) fn key_row(tables: &Tables, key: &Key, f: &PathForm, pools: &mut Pool
 }
 
 /// The error-group paths, each once, in group declaration order.
-///
-/// @version 1
-/// @req REQ-ING-DSH-002
 fn error_paths(tables: &Tables) -> Vec<&str> {
     let mut paths: Vec<&str> = Vec::new();
     for p in tables
@@ -148,10 +118,6 @@ fn error_paths(tables: &Tables) -> Vec<&str> {
 }
 
 /// The echo rows with their paths, each in the documents of its scope.
-///
-/// @version 1
-/// @req REQ-ING-DSH-002
-/// @req REQ-ING-SHD-007
 fn echo_rows(tables: &Tables) -> Vec<(String, String)> {
     echo_order(tables)
         .into_iter()
@@ -168,13 +134,6 @@ fn echo_rows(tables: &Tables) -> Vec<(String, String)> {
 
 /// contract.toml's rows with their paths: constants, echo paths (by their scope), error-group
 /// paths, then the rejected-settings list (delta only).
-///
-/// v2: an echo row's scope (`echo_rows`).
-/// v3: the rejected-settings list.
-/// @version 3
-/// @req REQ-ING-DSH-002
-/// @req REQ-ING-SHD-007
-/// @req REQ-ING-SHD-011
 fn contract_rows(tables: &Tables, hash: &str) -> Vec<(String, String)> {
     let mut rows = Vec::new();
     let both = placement(true, true, false);
@@ -199,11 +158,6 @@ fn contract_rows(tables: &Tables, hash: &str) -> Vec<(String, String)> {
 /// Every reported row with its path, in declaration order: contract.toml's constants, echo
 /// paths and error-group paths, then the reported (STATE and CONFIG) keys' paths in key ID
 /// order.
-///
-/// v2: CONFIG keys.
-/// @version 2
-/// @req REQ-ING-DSH-002
-/// @req REQ-ING-SHD-008
 fn declared(tables: &Tables, hash: &str, pools: &mut Pools) -> Vec<(String, String)> {
     let mut rows = contract_rows(tables, hash);
     for key in tables.keys.iter().filter(|k| k.role.reported()) {
@@ -216,9 +170,6 @@ fn declared(tables: &Tables, hash: &str, pools: &mut Pools) -> Vec<(String, Stri
 
 /// `rows` in emission order: a stable sort on each path prefix's first-appearance rank, so rows
 /// sharing an object prefix are contiguous and siblings keep their first-declaration order.
-///
-/// @version 1
-/// @req REQ-ING-DSH-002
 pub fn tree_order<T>(rows: Vec<(String, T)>) -> Vec<T> {
     let mut rank: BTreeMap<String, usize> = BTreeMap::new();
     let mut keyed: Vec<(Vec<usize>, T)> = rows
@@ -242,18 +193,12 @@ pub fn tree_order<T>(rows: Vec<(String, T)>) -> Vec<T> {
 }
 
 /// The `dsh_reported` rows in emission order.
-///
-/// @version 1
-/// @req REQ-ING-DSH-002
 pub fn rows(tables: &Tables, hash: &str, pools: &mut Pools) -> Vec<String> {
     tree_order(declared(tables, hash, pools))
 }
 
 /// The `dsh_error_groups` and `dsh_error_bits` rows: each group in declaration order, its bits
 /// sorted.
-///
-/// @version 1
-/// @req REQ-ING-DSH-004
 pub fn error_rows(tables: &Tables) -> (Vec<String>, Vec<String>) {
     let mut groups = Vec::new();
     let mut bits = Vec::new();

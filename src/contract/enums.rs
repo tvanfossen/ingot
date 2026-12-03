@@ -23,13 +23,6 @@ pub struct Member {
 pub type ResolvedEnum = BTreeMap<String, Member>;
 
 /// The member a value definition declares under `name` (its wire string is the name unless given).
-///
-/// v2: accept aliases, and whether the wire string was declared.
-/// v3: report_as (the reported wire string is filled in by `apply_reports`).
-/// @version 3
-/// @req REQ-ING-TIV-016
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-SHD-005
 fn member(name: &str, def: &EnumValueDef) -> Member {
     match def {
         EnumValueDef::Number(value) => Member {
@@ -51,18 +44,12 @@ fn member(name: &str, def: &EnumValueDef) -> Member {
 
 impl Member {
     /// Every inbound string of the member: its wire string, then its accept aliases.
-    ///
-    /// @version 1
-    /// @req REQ-ING-SHD-001
     pub fn inbound(&self) -> impl Iterator<Item = &String> {
         std::iter::once(&self.wire).chain(&self.accept)
     }
 }
 
 /// Each value of `values` declares a wire string or report_as, not both and not neither.
-///
-/// @version 1
-/// @req REQ-ING-SHD-005
 fn check_forms(path: &str, values: &BTreeMap<String, EnumValueDef>, errors: &mut Errors) {
     for (name, def) in values {
         if let EnumValueDef::Wire(w) = def {
@@ -77,9 +64,6 @@ fn check_forms(path: &str, values: &BTreeMap<String, EnumValueDef>, errors: &mut
 
 /// The member `target` names, by name or else by its wire string, among members that report
 /// their own wire string.
-///
-/// @version 1
-/// @req REQ-ING-SHD-005
 fn report_target<'a>(resolved: &'a ResolvedEnum, target: &str) -> Option<(&'a String, &'a Member)> {
     resolved.get_key_value(target).or_else(|| {
         resolved
@@ -90,9 +74,6 @@ fn report_target<'a>(resolved: &'a ResolvedEnum, target: &str) -> Option<(&'a St
 
 /// Give each member that reports as another that member's wire string and name; the target is
 /// another member that does not itself report as another.
-///
-/// @version 1
-/// @req REQ-ING-SHD-005
 fn apply_reports(path: &str, resolved: &mut ResolvedEnum, errors: &mut Errors) {
     let reporting: Vec<(String, String)> = resolved
         .iter()
@@ -125,9 +106,6 @@ fn apply_reports(path: &str, resolved: &mut ResolvedEnum, errors: &mut Errors) {
 
 /// Every enum of namespace file `ns`, resolved for `variant`, by enum name. Every declared
 /// variant is resolved too, so a map that is only wrong for another SKU is still refused.
-///
-/// @version 1
-/// @req REQ-ING-TIV-016
 pub fn resolve_all(
     ns: &NamespaceFile,
     declared: &[String],
@@ -152,11 +130,6 @@ pub fn resolve_all(
 
 /// One enum: its base values, then the selected variant's changes, then the reported wire
 /// strings of report_as; numbers and wire strings unique.
-///
-/// v2: value forms and report_as.
-/// @version 2
-/// @req REQ-ING-TIV-016
-/// @req REQ-ING-SHD-005
 fn resolve(path: &str, def: &EnumDef, variant: Option<&str>, errors: &mut Errors) -> ResolvedEnum {
     check_forms(path, &def.values, errors);
     let mut resolved: ResolvedEnum = def
@@ -176,11 +149,6 @@ fn resolve(path: &str, def: &EnumDef, variant: Option<&str>, errors: &mut Errors
 /// Apply one variant's changes: remove base names, then for each variant value drop the base
 /// member holding its number (a rename) and add it, replacing a base member of the same name
 /// (the name moves to a new number). The result does not depend on the order of the values.
-///
-/// v2: a base name may move to a new number (it was refused when the moved name sorted before
-/// the renamed one).
-/// @version 2
-/// @req REQ-ING-TIV-016
 fn apply_variant(
     path: &str,
     resolved: &mut ResolvedEnum,
@@ -205,14 +173,6 @@ fn apply_variant(
 
 /// Numbers and wire strings of a resolved enum are unique, and each inbound string (a wire
 /// string or an accept alias) means one code.
-///
-/// v2: inbound strings.
-/// v3: a member that reports as another shares its wire string (refused only when undeclared).
-/// v4: one inbound check for every member (a reporting member's wire string is its target's).
-/// @version 4
-/// @req REQ-ING-TIV-016
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-SHD-005
 fn check_unique(path: &str, resolved: &ResolvedEnum, errors: &mut Errors) {
     let mut values = BTreeSet::new();
     let mut wires = BTreeSet::new();
@@ -246,7 +206,6 @@ mod tests {
     use crate::contract::schema::WireValue;
 
     /// @brief An enum definition from base (name, number) pairs and one variant's changes.
-    /// @version 1
     fn def(base: &[(&str, i64)], values: &[(&str, i64)], remove: &[&str]) -> EnumDef {
         let map = |pairs: &[(&str, i64)]| {
             pairs
@@ -266,7 +225,6 @@ mod tests {
     }
 
     /// @brief A value with an explicit wire string and no aliases.
-    /// @version 1
     fn wired(value: i64, wire: &str) -> EnumValueDef {
         EnumValueDef::Wire(WireValue {
             value,
@@ -277,7 +235,6 @@ mod tests {
     }
 
     /// @brief (number, name, wire) of every member, by number.
-    /// @version 1
     fn members(e: &ResolvedEnum) -> Vec<(i64, String, String)> {
         let mut out: Vec<_> = e
             .iter()

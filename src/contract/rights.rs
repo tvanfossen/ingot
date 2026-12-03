@@ -32,9 +32,6 @@ pub struct Principal {
 }
 
 /// Resolve the principal declarations, sorted by (kind, uid, token).
-///
-/// @version 1
-/// @req REQ-ING-TIV-006
 pub fn principals(
     defs: Vec<PrincipalDef>,
     errors: &mut Errors,
@@ -47,10 +44,6 @@ pub fn principals(
 
 /// Resolve one principal declaration.
 ///
-/// v2: and its log stream.
-/// @version 2
-/// @req REQ-ING-TIV-006
-/// @req REQ-ING-LOG-001
 /// @return the principal and its grants.
 fn principal(def: PrincipalDef, errors: &mut Errors) -> (Principal, Vec<Grant>) {
     let log = def.log.map(|l| resolve_log(&def.name, l, errors));
@@ -81,9 +74,6 @@ fn principal(def: PrincipalDef, errors: &mut Errors) -> (Principal, Vec<Grant>) 
 /// Rights of every principal on every key, `[principal][key]`: grants on a namespace or a
 /// (namespace, class) are combined, a grant on one key replaces them, and read on a secret
 /// belongs to its readers only.
-///
-/// @version 1
-/// @req REQ-ING-TIV-006
 pub fn resolve(
     principals: &[Principal],
     grants: &[Vec<Grant>],
@@ -98,12 +88,6 @@ pub fn resolve(
 }
 
 /// The rights of principal `p` on key `k`.
-///
-/// v2: no separate key-grant exclusion from the scope fold: a key grant has no namespace
-/// (check_grants refuses one with both), so scope_matches never matches it.
-/// @version 2
-/// @req REQ-ING-TIV-006
-/// @req REQ-ING-TIV-011
 fn cell(p: &Principal, grants: &[Grant], k: &Key, errors: &mut Errors) -> u8 {
     let mut bits = grants
         .iter()
@@ -129,9 +113,6 @@ fn cell(p: &Principal, grants: &[Grant], k: &Key, errors: &mut Errors) -> u8 {
 }
 
 /// Whether a namespace or (namespace, class) grant covers the key at `path`.
-///
-/// @version 1
-/// @req REQ-ING-TIV-006
 fn scope_matches(grant: &Grant, path: &str) -> bool {
     let mut parts = path.split('.');
     let (ns, class) = (parts.next(), parts.next());
@@ -139,9 +120,6 @@ fn scope_matches(grant: &Grant, path: &str) -> bool {
 }
 
 /// The rights bits an access grants.
-///
-/// @version 1
-/// @req REQ-ING-TIV-006
 fn access_bits(access: Access) -> u8 {
     match access {
         Access::None => 0,
@@ -155,13 +133,6 @@ fn access_bits(access: Access) -> u8 {
 /// or a key or scope that no key of the model has. `known` is every key path on any variant,
 /// so a grant naming a key that exists on another variant only is accepted (it grants
 /// nothing here).
-///
-/// v2: a class-only grant and a grant whose scope covers no key are refused (both matched
-/// nothing in silence); the per-grant check moved into grant_error.
-/// v3: checked against every variant's key paths (per-variant presence).
-/// @version 3
-/// @req REQ-ING-TIV-002
-/// @req REQ-ING-PRS-001
 pub fn check_grants(
     principals: &[Principal],
     grants: &[Vec<Grant>],
@@ -176,10 +147,6 @@ pub fn check_grants(
 }
 
 /// Why grant `g` is refused, if it is.
-///
-/// v2: against the model's key paths on any variant.
-/// @version 2
-/// @req REQ-ING-TIV-002
 fn grant_error(g: &Grant, known: &BTreeSet<String>) -> Option<String> {
     match (&g.key, &g.namespace, &g.class) {
         (Some(path), None, None) => {
@@ -198,9 +165,6 @@ fn grant_error(g: &Grant, known: &BTreeSet<String>) -> Option<String> {
 
 /// Pack one principal's rights row in the TIV layout: key index i in byte i / 4, read at
 /// bit 2*(i % 4), write at bit 2*(i % 4) + 1.
-///
-/// @version 1
-/// @req REQ-ING-TIV-006
 pub fn pack(row: &[u8]) -> Vec<u8> {
     let mut packed = vec![0u8; row.len().div_ceil(4)];
     for (i, bits) in row.iter().enumerate() {

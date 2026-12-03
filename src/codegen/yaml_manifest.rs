@@ -49,13 +49,6 @@ struct KeyTypeEntry {
 }
 
 /// Generate the dm_full.yaml manifest for downstream tool consumption.
-///
-/// v2: namespace, class index and key ID come from the shared resolve_* helpers and
-/// encode_key instead of inline copies.
-/// v3: the define name comes from the shared key_stem.
-/// v4: the key ID comes from model::key::key_id.
-/// @version 4
-/// @req REQ-ING-MAN-001
 pub fn generate_yaml_manifest(
     model: &DataModel,
     ns_id: u16,
@@ -129,9 +122,6 @@ pub fn generate_yaml_manifest(
 }
 
 /// YAML value of a key's default for dm_full.yaml.
-///
-/// @version 1
-/// @req REQ-ING-MAN-001
 fn convert_default(default: &Option<toml::Value>, data_type: DataType) -> serde_yaml::Value {
     match default {
         Some(toml::Value::Boolean(b)) => serde_yaml::Value::Bool(*b),

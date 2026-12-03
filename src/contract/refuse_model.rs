@@ -12,9 +12,6 @@ const MAX_NAMESPACE_ID: u16 = 1023;
 const MAX_CLASS_INDEX: u8 = 31;
 
 /// Run every structural check.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 pub fn check(tables: &Tables, errors: &mut Errors) {
     layout(tables, errors);
     ids(tables, errors);
@@ -27,10 +24,6 @@ pub fn check(tables: &Tables, errors: &mut Errors) {
 }
 
 /// Namespace IDs and names unique and in range; class indices unique per namespace, in range.
-///
-/// v2: namespace names unique too (grants name namespaces); class checks in class_indices.
-/// @version 2
-/// @req REQ-ING-TIV-010
 fn layout(tables: &Tables, errors: &mut Errors) {
     let mut ids = BTreeMap::new();
     let mut names = BTreeSet::new();
@@ -55,9 +48,6 @@ fn layout(tables: &Tables, errors: &mut Errors) {
 }
 
 /// Class indices of one namespace unique and in range.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 fn class_indices(ns: &super::model::NsLayout, errors: &mut Errors) {
     let mut seen = BTreeSet::new();
     for (class, index) in &ns.classes {
@@ -71,9 +61,6 @@ fn class_indices(ns: &super::model::NsLayout, errors: &mut Errors) {
 }
 
 /// No ID 0, no duplicate ID, no live key on a reserved ID.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 fn ids(tables: &Tables, errors: &mut Errors) {
     for pair in tables.keys.windows(2) {
         if pair[0].id == pair[1].id {
@@ -96,9 +83,6 @@ fn ids(tables: &Tables, errors: &mut Errors) {
 }
 
 /// Per-key refusals: rights-like flags, rates, intervals, versions, readers.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 fn key_attributes(tables: &Tables, key: &Key, errors: &mut Errors) {
     let mut refuse = |why: &str| errors.push(format!("{}: {why}", key.path));
     if key.declared_read_only || key.declared_thread_safe {
@@ -126,9 +110,6 @@ fn key_attributes(tables: &Tables, key: &Key, errors: &mut Errors) {
 }
 
 /// An alias targets a live, non-alias key of the same type.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 fn aliases(tables: &Tables, errors: &mut Errors) {
     for key in tables.keys.iter().filter(|k| k.alias_of.is_some()) {
         let target = key.alias_of.as_deref().and_then(|p| tables.key_index(p));
@@ -146,9 +127,6 @@ fn aliases(tables: &Tables, errors: &mut Errors) {
 }
 
 /// Every required role mapped once, to a key of the kind R-WK states.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 fn well_known(tables: &Tables, errors: &mut Errors) {
     for (index, rule) in WK_RULES.iter().enumerate() {
         let mapped: Vec<&Key> = tables.keys.iter().filter(|k| k.wk == Some(index)).collect();
@@ -167,11 +145,6 @@ fn well_known(tables: &Tables, errors: &mut Errors) {
 }
 
 /// The key mapped to role `index` has the type, class, flags and size R-WK requires.
-///
-/// v2: also the minimum size.
-/// v3: each mismatch names the attribute, what the role needs and what the key has.
-/// @version 3
-/// @req REQ-ING-TIV-010
 fn wk_key(tables: &Tables, index: usize, key: &Key, errors: &mut Errors) {
     let rule = WK_RULES[index];
     for why in wk_mismatches(rule, key) {
@@ -191,9 +164,6 @@ fn wk_key(tables: &Tables, index: usize, key: &Key, errors: &mut Errors) {
 
 /// What `key` lacks for `rule`: a command for a command role, otherwise a plain key of the
 /// role's type, persistence class and survives-reset, each named with what the key has.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 fn wk_mismatches(rule: WkRule, key: &Key) -> Vec<String> {
     let is_command = key.command.as_ref().map(|(_, p)| *p) == Some(CmdPart::Command);
     let Some(ty) = rule.ty else {
@@ -221,9 +191,6 @@ fn wk_mismatches(rule: WkRule, key: &Key) -> Vec<String> {
 }
 
 /// The key is at least as large as the store core reads it (`min_size + per_principal * N`).
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 fn wk_size(tables: &Tables, rule: WkRule, key: &Key, errors: &mut Errors) {
     let principals = tables.principals.len() as u32;
     let need = rule.min_size + rule.per_principal * principals;
@@ -239,10 +206,6 @@ fn wk_size(tables: &Tables, rule: WkRule, key: &Key, errors: &mut Errors) {
 const TRACE_ENVELOPE_BYTES: u32 = 118;
 
 /// The trace-enable command: non-persistent, binary, with room for the signed envelope.
-///
-/// v2: payload_max must hold the 118-byte envelope.
-/// @version 2
-/// @req REQ-ING-TIV-010
 fn trace_enable(tables: &Tables, key: &Key, errors: &mut Errors) {
     let command = tables.commands.iter().find(|c| c.keys[0] == key.id);
     let ok = command.is_some_and(|c| c.persist == Persist::None && c.max_payload > 0)
@@ -263,10 +226,6 @@ fn trace_enable(tables: &Tables, key: &Key, errors: &mut Errors) {
 
 /// Principal names unique and not the reserved owner `core`; (kind, uid, token) unique;
 /// heartbeats complete; per-uid caps present.
-///
-/// v2: `core` is reserved for core-answered command owners.
-/// @version 2
-/// @req REQ-ING-TIV-010
 fn principals(tables: &Tables, errors: &mut Errors) {
     let mut names = BTreeSet::new();
     for (i, p) in tables.principals.iter().enumerate() {
@@ -300,9 +259,6 @@ fn principals(tables: &Tables, errors: &mut Errors) {
 }
 
 /// A watchdog-required principal has a heartbeat key and window; a heartbeat names a key.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 fn heartbeat(tables: &Tables, p: usize, errors: &mut Errors) {
     let principal = &tables.principals[p];
     let known = principal
@@ -325,9 +281,6 @@ fn heartbeat(tables: &Tables, p: usize, errors: &mut Errors) {
 }
 
 /// Every UNIX uid has exactly one uid_caps row and no other uid has one.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 fn uid_caps(tables: &Tables, errors: &mut Errors) {
     let unix: BTreeSet<u32> = tables
         .principals

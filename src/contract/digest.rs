@@ -9,9 +9,6 @@ const TAG: &[u8; 16] = b"ingot.keyset.v1\0";
 
 /// KSET v1 input bytes for `(id, type code)` pairs: tag, `u32le(count)`, then each pair
 /// as `u32le(id) u8(type)` in ascending unsigned ID order.
-///
-/// @version 1
-/// @req REQ-ING-TIV-008
 pub fn kset_bytes(pairs: &[(u32, u8)]) -> Vec<u8> {
     let mut sorted = pairs.to_vec();
     sorted.sort_unstable();
@@ -25,17 +22,11 @@ pub fn kset_bytes(pairs: &[(u32, u8)]) -> Vec<u8> {
 }
 
 /// SHA-256 of the KSET v1 input for `pairs`.
-///
-/// @version 1
-/// @req REQ-ING-TIV-008
 pub fn kset(pairs: &[(u32, u8)]) -> [u8; 32] {
     Sha256::digest(kset_bytes(pairs)).into()
 }
 
 /// `dmt_digest[p][m]` for every principal and every minor `0..=contract minor`.
-///
-/// @version 1
-/// @req REQ-ING-TIV-008
 pub fn digests(tables: &Tables) -> Vec<Vec<[u8; 32]>> {
     (0..tables.principals.len())
         .map(|p| {
@@ -47,11 +38,6 @@ pub fn digests(tables: &Tables) -> Vec<Vec<[u8; 32]>> {
 }
 
 /// The (ID, type) pairs principal `p` may read or write as of minor `m`.
-///
-/// v2: shared with the SDK keyset.
-/// @version 2
-/// @req REQ-ING-TIV-008
-/// @req REQ-ING-SDK-001
 pub(super) fn subset(tables: &Tables, p: usize, m: u16) -> Vec<(u32, u8)> {
     tables
         .keys

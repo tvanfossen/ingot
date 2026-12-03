@@ -10,7 +10,6 @@ store_fake_t store_fake;
 
 /**
  * @brief   Append one call name to the log.
- * @version 1
  */
 static void note(const char *op)
 {
@@ -20,7 +19,6 @@ static void note(const char *op)
 
 /**
  * @brief   The slot of `key`, claiming a free one.
- * @version 1
  */
 static store_fake_value_t *slot(uint32_t key)
 {
@@ -38,7 +36,7 @@ static store_fake_value_t *slot(uint32_t key)
     return free_slot;
 }
 
-/** @brief Store a value. @version 1 */
+/** @brief Store a value. */
 void store_fake_put(uint32_t key, const void *val, uint32_t len)
 {
     store_fake_value_t *v = slot(key);
@@ -47,7 +45,7 @@ void store_fake_put(uint32_t key, const void *val, uint32_t len)
     store_fake.last = v;
 }
 
-/** @brief Fake client init: record the configuration. @version 1 */
+/** @brief Fake client init: record the configuration. */
 store_status_t store_client_init(store_client_t *c, const store_client_cfg_t *cfg)
 {
     (void)c;
@@ -56,7 +54,7 @@ store_status_t store_client_init(store_client_t *c, const store_client_cfg_t *cf
     return STORE_OK;
 }
 
-/** @brief Fake connect: record the identity. @version 1 */
+/** @brief Fake connect: record the identity. */
 store_status_t store_connect(store_client_t *c, const store_identity_t *id)
 {
     (void)c;
@@ -65,7 +63,7 @@ store_status_t store_connect(store_client_t *c, const store_identity_t *id)
     return STORE_OK;
 }
 
-/** @brief Fake get. @version 1 */
+/** @brief Fake get. */
 store_status_t store_get(store_client_t *c, uint32_t key, void *buf, uint32_t cap, uint32_t *len, uint64_t *seq)
 {
     store_fake_value_t *v = slot(key);
@@ -80,7 +78,7 @@ store_status_t store_get(store_client_t *c, uint32_t key, void *buf, uint32_t ca
     return STORE_OK;
 }
 
-/** @brief Fake set. @version 1 */
+/** @brief Fake set. */
 store_status_t store_set(store_client_t *c, uint32_t key, const void *val, uint32_t len, uint64_t *commit_seq)
 {
     (void)c;
@@ -90,7 +88,7 @@ store_status_t store_set(store_client_t *c, uint32_t key, const void *val, uint3
     return STORE_OK;
 }
 
-/** @brief Fake batch add. @version 1 */
+/** @brief Fake batch add. */
 store_status_t store_batch_add(store_client_t *c, uint32_t key, const void *val, uint32_t len)
 {
     (void)c;
@@ -99,7 +97,7 @@ store_status_t store_batch_add(store_client_t *c, uint32_t key, const void *val,
     return STORE_OK;
 }
 
-/** @brief Fake struct alloc. @version 1 */
+/** @brief Fake struct alloc. */
 store_status_t store_struct_alloc(store_client_t *c, uint32_t key, uint32_t size, store_buf_t *buf)
 {
     (void)c;
@@ -110,7 +108,7 @@ store_status_t store_struct_alloc(store_client_t *c, uint32_t key, uint32_t size
     return STORE_OK;
 }
 
-/** @brief Fake buffer data. @version 1 */
+/** @brief Fake buffer data. */
 store_status_t store_buf_data(const store_buf_t *buf, void **data, uint32_t *len)
 {
     note("data");
@@ -119,7 +117,7 @@ store_status_t store_buf_data(const store_buf_t *buf, void **data, uint32_t *len
     return buf->opaque[0] == 1u ? STORE_OK : STORE_E_TYPE;
 }
 
-/** @brief Fake event view: the struct bytes when the event carries a buffer, else STORE_E_TYPE. @version 1 */
+/** @brief Fake event view: the struct bytes when the event carries a buffer, else STORE_E_TYPE. */
 store_status_t store_buf_view(const store_event_t *ev, const void **data, uint32_t *len)
 {
     note("view");
@@ -131,7 +129,7 @@ store_status_t store_buf_view(const store_event_t *ev, const void **data, uint32
     return STORE_OK;
 }
 
-/** @brief Fake struct publish. @version 1 */
+/** @brief Fake struct publish. */
 store_status_t store_struct_publish(store_client_t *c, store_buf_t *buf, uint64_t *commit_seq)
 {
     (void)c;
@@ -141,7 +139,7 @@ store_status_t store_struct_publish(store_client_t *c, store_buf_t *buf, uint64_
     return STORE_OK;
 }
 
-/** @brief Fake struct submit. @version 1 */
+/** @brief Fake struct submit. */
 store_status_t store_struct_submit(store_client_t *c, store_buf_t *buf, const store_cmd_origin_t *origin, uint64_t *commit_seq)
 {
     (void)c;
@@ -152,7 +150,7 @@ store_status_t store_struct_submit(store_client_t *c, store_buf_t *buf, const st
     return STORE_OK;
 }
 
-/** @brief Fake buffer release. @version 1 */
+/** @brief Fake buffer release. */
 void store_buf_release(store_client_t *c, store_buf_t *buf)
 {
     (void)c;
@@ -160,7 +158,7 @@ void store_buf_release(store_client_t *c, store_buf_t *buf)
     buf->opaque[0] = 0u;
 }
 
-/** @brief Fake command submit. @version 1 */
+/** @brief Fake command submit. */
 store_status_t store_cmd_submit(store_client_t *c, uint32_t cmd_key, const store_cmd_origin_t *origin, const void *val, uint32_t len, uint64_t *commit_seq)
 {
     (void)c;

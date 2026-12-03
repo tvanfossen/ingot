@@ -34,7 +34,6 @@ static const size_t n_internal =
 
 /**
  * @brief   Whether a value reference lies inside dsh_value_blob.
- * @version 1
  * @return  1 when it does.
  */
 static int value_ok(dsh_value_t v)
@@ -44,7 +43,6 @@ static int value_ok(dsh_value_t v)
 
 /**
  * @brief   Whether `first .. first + count` lies inside a table of `total` rows.
- * @version 1
  * @return  1 when it does.
  */
 static int slice_ok(size_t first, size_t count, size_t total)
@@ -54,7 +52,6 @@ static int slice_ok(size_t first, size_t count, size_t total)
 
 /**
  * @brief   Whether a 16-bit index is DSH_NONE_U16 or below `total`.
- * @version 1
  * @return  1 when it is.
  */
 static int index_ok(uint16_t i, size_t total)
@@ -65,7 +62,6 @@ static int index_ok(uint16_t i, size_t total)
 /**
  * @brief   Count violations in the enums: slices in range, outbound sorted by code and inbound
  *          by text, each strictly.
- * @version 1
  * @return  the number of violations.
  */
 static int enum_violations(void)
@@ -88,7 +84,6 @@ static int enum_violations(void)
 
 /**
  * @brief   Whether `code` is an outbound code of enum `e`.
- * @version 1
  * @return  1 when it is.
  */
 static int has_code(uint16_t e, int64_t code)
@@ -103,7 +98,6 @@ static int has_code(uint16_t e, int64_t code)
 
 /**
  * @brief   Index of the desired row at `path` by binary search (as the binder does), or -1.
- * @version 1
  * @return  the row index, or -1.
  */
 static long find_desired(const char *path)
@@ -127,7 +121,6 @@ static long find_desired(const char *path)
 
 /**
  * @brief   Count violations in one desired row.
- * @version 1
  * @return  the number of violations.
  */
 static int desired_row_violations(size_t i)
@@ -150,8 +143,6 @@ static int desired_row_violations(size_t i)
 
 /**
  * @brief   Count violations in the binder's tables: desired and echo rows sorted and unique.
- *          v2: either table may be empty.
- * @version 2
  * @return  the number of violations.
  */
 static int binder_violations(void)
@@ -170,7 +161,6 @@ static int binder_violations(void)
 
 /**
  * @brief   Number of leading object segments (each followed by a dot) two paths share.
- * @version 1
  * @return  the count.
  */
 static size_t shared_objects(const char *a, const char *b)
@@ -186,8 +176,6 @@ static size_t shared_objects(const char *a, const char *b)
 
 /**
  * @brief   Count violations in one reported row's references.
- *          v2: the echo table may be empty.
- * @version 2
  * @return  the number of violations.
  */
 static int reported_row_violations(const dsh_reported_t *r)
@@ -205,7 +193,6 @@ static int reported_row_violations(const dsh_reported_t *r)
 /**
  * @brief   Count violations in the reporter's rows: references in range, and rows sharing an
  *          object prefix contiguous (a prefix left is never re-entered).
- * @version 1
  * @return  the number of violations.
  */
 static int reporter_violations(void)
@@ -227,7 +214,6 @@ static int reporter_violations(void)
 /**
  * @brief   Count violations in the error groups: bits in range, sorted, below the width and
  *          never reserved.
- * @version 1
  * @return  the number of violations.
  */
 static int error_violations(void)
@@ -248,7 +234,6 @@ static int error_violations(void)
 
 /**
  * @brief   Count violations in one step's arguments.
- * @version 1
  * @return  the number of violations.
  */
 static int step_violations(const dsh_step_t *s)
@@ -266,8 +251,6 @@ static int step_violations(const dsh_step_t *s)
 
 /**
  * @brief   Count violations in the command rows: a sub topic, steps exactly for the steps action.
- *          v2: the table may be empty.
- * @version 2
  * @return  the number of violations.
  */
 static int command_violations(void)
@@ -290,7 +273,6 @@ static int command_violations(void)
 
 /**
  * @brief   Count the vars of topic `p` without a name or with a bound outside 1..DTP_VAR_LEN_MAX.
- * @version 1
  * @return  the number of violations.
  */
 static int var_violations(const dtp_topic_t *p)
@@ -309,7 +291,6 @@ static int var_violations(const dtp_topic_t *p)
  *          holds its absent code, an envelope flag goes with an envelope field, the payload
  *          slice is in range and on a pub topic, the vars slice is in range, and every var has a
  *          name and a bound.
- * @version 3
  * @return  the number of violations.
  */
 static int topic_violations(void)
@@ -332,7 +313,6 @@ static int topic_violations(void)
 
 /**
  * @brief   Bytes of the longer of `n` and `path` with its terminator.
- * @version 1
  * @return  the larger byte count.
  */
 static size_t longer(size_t n, const char *path)
@@ -344,8 +324,6 @@ static size_t longer(size_t n, const char *path)
 /**
  * @brief   Count binder bounds (minor 8) that differ from a walk of the binder and reporter
  *          tables: rejected-list members and the longest desired or echo path.
- *          v2: either table may be empty.
- * @version 2
  * @return  the number of violations.
  */
 static int binder_bound_violations(void)
@@ -366,7 +344,6 @@ static int binder_bound_violations(void)
 /**
  * @brief   Count error bounds (minor 8) that differ from a walk of the error groups: the ids the
  *          full table publishes and the largest id a published or declared bit carries.
- * @version 1
  * @return  the number of violations.
  */
 static int error_bound_violations(void)
@@ -390,7 +367,6 @@ static int error_bound_violations(void)
 
 /**
  * @brief   Bytes of the decimal text of `v`.
- * @version 1
  * @return  the byte count.
  */
 static size_t decimal_len(long long v)
@@ -402,7 +378,6 @@ static size_t decimal_len(long long v)
  * @brief   The longest JSON text of a value of DMT_T_* `type`: "false", the longer extreme of an
  *          integer type, printf %f of -FLT_MAX, or `max_size` bytes each escaped as \u00XX in
  *          quotes; 0 for a type without a JSON value.
- * @version 1
  * @return  the byte count.
  */
 static size_t type_text(uint8_t type, uint32_t max_size)
@@ -426,7 +401,6 @@ static size_t type_text(uint8_t type, uint32_t max_size)
 /**
  * @brief   The longest value text desired row `r` accepts: on an enum wire-string row its longest
  *          inbound string as a JSON string, else its type's.
- * @version 1
  * @return  the byte count.
  */
 static size_t desired_text(const dsh_desired_t *r)
@@ -445,7 +419,6 @@ static size_t desired_text(const dsh_desired_t *r)
 /**
  * @brief   Count a desired value bound (minor 9) that differs from a walk of the binder tables:
  *          1 + the longest value text of a desired or echo row, 0 with none.
- * @version 1
  * @return  the number of violations.
  */
 static int value_bound_violations(void)
@@ -467,7 +440,6 @@ static int value_bound_violations(void)
  * @brief   The constant name of command row `r` into `out`: DSH_INTERNAL_ and the text that
  *          selects the row (wire or element, else field, of the body object's selector for an
  *          object body), upper case, each dot an underscore.
- * @version 1
  */
 static void internal_name(const dsh_command_t *r, char *out, size_t size)
 {
@@ -483,7 +455,6 @@ static void internal_name(const dsh_command_t *r, char *out, size_t size)
 
 /**
  * @brief   The internal row constant named `name`, or NULL.
- * @version 1
  * @return  the constant.
  */
 static const internal_constant_t *internal_constant(const char *name)
@@ -498,7 +469,6 @@ static const internal_constant_t *internal_constant(const char *name)
 
 /**
  * @brief   The number of command rows with an internal_id whose constant name is `name`.
- * @version 1
  * @return  the row count.
  */
 static size_t internal_rows(const char *name)
@@ -516,7 +486,6 @@ static size_t internal_rows(const char *name)
  * @brief   Count internal row constants (minor 10) that differ from a walk of the command rows:
  *          each row with an internal_id is an internal row and has its constant at that id, and
  *          each constant names at least one such row.
- * @version 1
  * @return  the number of violations.
  */
 static int internal_violations(void)
@@ -540,10 +509,6 @@ static int internal_violations(void)
 
 /**
  * @brief   Walk every table.
- *          v2: the consumer bounds (minor 8).
- *          v3: the desired value bound (minor 9).
- *          v4: the internal row constants (minor 10).
- * @version 4
  * @return  0 when the tables are consistent.
  */
 int main(void)

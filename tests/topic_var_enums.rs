@@ -16,7 +16,6 @@ const TELEMETRY: &str = "template = \"{stage}/{duid}/telemetry\"\ndirection = \"
 const ERRORS: &str = "template = \"{stage}/{model}/{duid}/errors\"\ndirection = \"pub\"";
 
 /// @brief The telemetry topic with one var `mode` of `max_len` 1 and `attrs` (e.g. an enum).
-/// @version 1
 fn telemetry_var(attrs: &str) -> String {
     format!(
         "template = \"{{stage}}/{{duid}}/telemetry/{{mode}}\"\ndirection = \"pub\"\nvars = [{{ name = \"mode\", max_len = 1{attrs} }}]"
@@ -24,14 +23,12 @@ fn telemetry_var(attrs: &str) -> String {
 }
 
 /// @brief The error topic with one var `m` naming drive::mode too (max_len 2).
-/// @version 1
 fn errors_var() -> String {
     "template = \"{stage}/{model}/{duid}/errors/{m}\"\ndirection = \"pub\"\nvars = [{ name = \"m\", max_len = 2, enum = \"drive::mode\" }]".to_string()
 }
 
 /// @brief Copy `version` into `dir/model` with the telemetry var of `attrs` and `more` edits
 /// (file, from, to); returns the contract path.
-/// @version 1
 fn model_with(dir: &Path, version: &str, attrs: &str, more: &[(&str, &str, &str)]) -> PathBuf {
     let topic = telemetry_var(attrs);
     let mut edits = vec![("contract.toml", TELEMETRY, topic.as_str())];
@@ -42,14 +39,12 @@ fn model_with(dir: &Path, version: &str, attrs: &str, more: &[(&str, &str, &str)
 }
 
 /// @brief Generate `contract` into `out` with `extra`, asserting success.
-/// @version 1
 fn generated(contract: &Path, out: &Path, extra: &[&str]) {
     let (ok, stderr) = generate(contract, out, extra);
     assert!(ok, "{stderr}");
 }
 
 /// @brief The `#define DMT_E_` lines of dmt_constants.h in `gen`, whitespace collapsed.
-/// @version 1
 fn defines(gen: &Path) -> Vec<String> {
     let h = fs::read_to_string(gen.join("dmt_constants.h")).unwrap();
     h.lines()
@@ -59,7 +54,6 @@ fn defines(gen: &Path) -> Vec<String> {
 }
 
 /// @brief Compile a use of `constant` from dmt_constants.h in `gen` as strict C11 and as C++.
-/// @version 1
 fn compiles_with(gen: &Path, constant: &str) {
     let src = gen.join("use_var_enum.c");
     let body = format!("#include \"dmt_constants.h\"\nint main(void) {{ return {constant}; }}\n");
@@ -152,7 +146,6 @@ fn without_a_var_enum_nothing_names_one() {
 }
 
 /// @brief The DSH_CONTRACT_HASH (SHA-256 of the resolved keyspace body) of dsh_tables.h in `gen`.
-/// @version 1
 fn contract_hash(gen: &Path) -> String {
     let h = fs::read_to_string(gen.join("dsh_tables.h")).unwrap();
     let line = h
@@ -190,7 +183,6 @@ fn the_tables_do_not_depend_on_a_var_s_enum() {
 
 /// @brief Assert the v1_1 model with the telemetry var of `attrs` and `more` edits is refused
 /// on `variant` with `expected` in the log.
-/// @version 1
 fn refused(tag: &str, attrs: &str, more: &[(&str, &str, &str)], variant: &str, expected: &str) {
     let dir = unique_dir(tag);
     let contract = model_with(&dir, "v1_1", attrs, more);
@@ -295,7 +287,6 @@ fn a_placeholder_naming_an_enum_is_refused() {
 
 /// @brief Generate v1_0 with the telemetry var of `prev_attrs` into `dir/prev`, then v1_1 with
 /// `attrs` and `more` against it; returns (success, stderr).
-/// @version 1
 fn against_released(
     dir: &Path,
     prev_attrs: &str,

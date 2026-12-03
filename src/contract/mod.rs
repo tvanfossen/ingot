@@ -68,9 +68,6 @@ pub struct Options<'a> {
 }
 
 /// The commit to stamp into the outputs; a dirty or unknown build is refused unless allowed.
-///
-/// @version 1
-/// @req REQ-ING-TIV-013
 pub fn provenance(commit: &str, allow_dirty: bool) -> Result<String, String> {
     let clean = !commit.ends_with("-dirty") && commit != "unknown";
     if clean || allow_dirty {
@@ -84,21 +81,7 @@ pub fn provenance(commit: &str, allow_dirty: bool) -> Result<String, String> {
 
 /// Generate the contract-mode outputs, or fail with every refusal logged.
 ///
-/// v2: `--variant` checked against the declared variants; every variant (and the base) is
-/// resolved for the all-variants keyspace.
-/// v3: error groups checked.
-/// v4: the keyspace body's hash goes to the shadow tables.
-/// v5: the log streams checked.
-/// @version 5
 /// @return Ok when the outputs were written.
-/// @req REQ-ING-LOG-004
-/// @req REQ-ING-ERR-001
-/// @req REQ-ING-TIV-009
-/// @req REQ-ING-TIV-010
-/// @req REQ-ING-TIV-011
-/// @req REQ-ING-TIV-012
-/// @req REQ-ING-KSP-001
-/// @req REQ-ING-DSH-005
 pub fn generate(opts: &Options, tera: &Tera) -> Result<(), Box<dyn std::error::Error>> {
     let commit = provenance(COMMIT, opts.allow_dirty)?;
     let (tables, mut errors) = model::build(opts.contract, opts.variant)?;
@@ -124,20 +107,6 @@ pub fn generate(opts: &Options, tera: &Tera) -> Result<(), Box<dyn std::error::E
 }
 
 /// Write every contract-mode output for accepted tables; `hash` is the keyspace body's.
-///
-/// v2: the shadow tables.
-/// v3: the per-principal SDKs.
-/// v4: only through a given binding.
-/// v5: the enum constants header.
-/// v6: the tinyfsm event headers, under --emit-tinyfsm.
-/// @version 6
-/// @req REQ-ING-TIV-017
-/// @req REQ-ING-SDK-004
-/// @req REQ-ING-EVT-004
-/// @req REQ-ING-TIV-009
-/// @req REQ-ING-TIV-012
-/// @req REQ-ING-DSH-001
-/// @req REQ-ING-SDK-001
 fn write_outputs(
     opts: &Options,
     tera: &Tera,
@@ -179,18 +148,12 @@ fn write_outputs(
 }
 
 /// Read a previous release's contract.json.
-///
-/// @version 1
-/// @req REQ-ING-TIV-012
 fn read_snapshot(path: &Path) -> Result<snapshot::Snapshot, String> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Log every refusal and fail when there is any.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 fn refuse(errors: &[String]) -> Result<(), String> {
     for e in errors {
         log::error!("{e}");
@@ -206,9 +169,6 @@ fn refuse(errors: &[String]) -> Result<(), String> {
 }
 
 /// The release-review report.
-///
-/// @version 1
-/// @req REQ-ING-TIV-012
 fn review_text(lines: &[String]) -> String {
     if lines.is_empty() {
         "no sensitive grants to new principals".to_string()

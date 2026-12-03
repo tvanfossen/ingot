@@ -33,9 +33,6 @@ pub struct Table {
 impl Table {
     /// The table `<ns>_<name>` of `rows`, counted by `<NS>_NUM_<NAME>`; with no rows it holds
     /// `zero`, one zero row, and its count stays 0.
-    ///
-    /// @version 1
-    /// @req REQ-ING-DSH-001
     fn new(ctype: &'static str, name: &'static str, rows: Vec<String>, zero: &str) -> Table {
         let len = rows.len();
         let rows = if rows.is_empty() {
@@ -54,9 +51,6 @@ impl Table {
     }
 
     /// `dsh_value_blob`: sixteen bytes to a row, counted in bytes by `DSH_VALUE_BLOB_LEN`.
-    ///
-    /// @version 1
-    /// @req REQ-ING-DSH-001
     fn blob(blob: &[u8]) -> Table {
         let mut t = Table::new("uint8_t", "dsh_value_blob", blob_rows(blob), "0U");
         t.count = "DSH_VALUE_BLOB_LEN".to_string();
@@ -80,9 +74,6 @@ pub struct Pools {
 
 impl Pools {
     /// `{ off, len }` of `bytes`, appended to the value blob.
-    ///
-    /// @version 1
-    /// @req REQ-ING-DSH-001
     fn value(&mut self, bytes: &[u8]) -> String {
         let off = self.blob.len();
         self.blob.extend_from_slice(bytes);
@@ -91,41 +82,26 @@ impl Pools {
 }
 
 /// `0x%08XU`, the form every key ID takes in the tables.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 fn id(value: u32) -> String {
     format!("{value:#010X}U")
 }
 
 /// A C string literal, or `NULL`.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 fn text(t: Option<&str>) -> String {
     super::emit::c_string(t)
 }
 
 /// The `DMT_T_*` code of a key type.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 fn ty(t: KeyType) -> String {
     format!("{}u", t.code())
 }
 
 /// A 16-bit table index, or `DSH_NONE_U16`.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 fn index16(i: Option<u16>) -> String {
     i.map_or("DSH_NONE_U16".to_string(), |i| format!("{i}u"))
 }
 
 /// A flags initialiser: the named flags or'ed together, or `0u`.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 fn flags(set: &[&str]) -> String {
     if set.is_empty() {
         "0u".to_string()
@@ -135,9 +111,6 @@ fn flags(set: &[&str]) -> String {
 }
 
 /// The value blob's rows, sixteen bytes to a row.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 fn blob_rows(blob: &[u8]) -> Vec<String> {
     blob.chunks(16)
         .map(|c| {
@@ -148,29 +121,12 @@ fn blob_rows(blob: &[u8]) -> Vec<String> {
 }
 
 /// The `dsh_apply_groups` rows: each group's id.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 fn group_names(tables: &Tables) -> Vec<String> {
     let groups = &tables.shadow.apply_groups;
     groups.iter().map(|g| text(Some(&g.id))).collect()
 }
 
 /// Every table of the variant, in the order the header declares them.
-///
-/// v2: the topic payloads.
-/// v3: the topic vars (`dtp_vars`, appended).
-/// v4: the declared placeholders (`dtp_placeholders`, appended); group names in `group_names`.
-/// v5: the zero row of a table whose first field is a struct is designated, so a variant without
-/// coupled writes or commands builds with -Wextra -Werror.
-/// @version 5
-/// @req REQ-ING-DSH-001
-/// @req REQ-ING-DSH-002
-/// @req REQ-ING-DSH-003
-/// @req REQ-ING-TOP-002
-/// @req REQ-ING-TOP-003
-/// @req REQ-ING-TOP-004
-/// @req REQ-ING-TOP-007
 fn tables_of(tables: &Tables, hash: &str) -> Vec<Table> {
     let mut pools = Pools::default();
     let (payload, slices) = payload::rows(tables, hash, &mut pools);
@@ -218,15 +174,6 @@ fn tables_of(tables: &Tables, hash: &str) -> Vec<Table> {
 }
 
 /// The rendering context of the two files.
-///
-/// v2: the interface version the tables are written against.
-/// v3: the consumer bounds (interface minor 8).
-/// v4: the internal row constants (interface minor 10).
-/// @version 4
-/// @req REQ-ING-DSH-001
-/// @req REQ-ING-DSH-005
-/// @req REQ-ING-DSH-006
-/// @req REQ-ING-DSH-008
 pub fn context(tables: &Tables, commit: &str, hash: &str) -> Context {
     let t = trees(tables);
     let v = &tables.version;
@@ -251,10 +198,6 @@ pub fn context(tables: &Tables, commit: &str, hash: &str) -> Context {
 
 /// Write `dsh_tables.h` and `dsh_tables.c` when the model maps anything to the shadow; warn
 /// when the full document can exceed the composer buffer `buffer`.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
-/// @req REQ-ING-DSH-005
 pub fn write(
     tera: &Tera,
     tables: &Tables,

@@ -28,9 +28,6 @@ pub struct PathTree {
 }
 
 /// Whether `path` is dotted identifiers (`[A-Za-z_][A-Za-z0-9_]*`).
-///
-/// @version 1
-/// @req REQ-ING-SHD-001
 pub fn valid_path(path: &str) -> bool {
     path.split('.').all(|seg| {
         let mut chars = seg.chars();
@@ -43,9 +40,6 @@ pub fn valid_path(path: &str) -> bool {
 
 /// Insert a leaf at `segs` under `map`; false when a segment is already a value or the leaf's
 /// place is already an object.
-///
-/// @version 1
-/// @req REQ-ING-SHD-001
 fn insert(map: &mut BTreeMap<String, Node>, segs: &[&str], size: usize) -> bool {
     let (first, rest) = (segs[0].to_string(), &segs[1..]);
     if rest.is_empty() {
@@ -62,9 +56,6 @@ fn insert(map: &mut BTreeMap<String, Node>, segs: &[&str], size: usize) -> bool 
 
 impl PathTree {
     /// Add `owner`'s row at `path` with a value of at most `size` bytes.
-    ///
-    /// @version 1
-    /// @req REQ-ING-SHD-001
     pub fn add(&mut self, owner: &str, path: &str, size: usize) {
         if !valid_path(path) {
             self.errors
@@ -84,9 +75,6 @@ impl PathTree {
     }
 
     /// Compact JSON bytes of `{"state":{"reported":<tree>}}`.
-    ///
-    /// @version 1
-    /// @req REQ-ING-SIZ-001
     pub fn bytes(&self) -> usize {
         // {"state":{"reported": ... }}: 9 + 12 + 2 closing braces
         9 + 12 + object_bytes(&self.root) + 2
@@ -94,9 +82,6 @@ impl PathTree {
 }
 
 /// Compact JSON bytes of an object: braces, `"name":` per member, values and commas.
-///
-/// @version 1
-/// @req REQ-ING-SIZ-001
 fn object_bytes(map: &BTreeMap<String, Node>) -> usize {
     let members: usize = map
         .iter()
@@ -113,9 +98,6 @@ fn object_bytes(map: &BTreeMap<String, Node>) -> usize {
 }
 
 /// Digits (and sign) of the longer extreme of an integer type.
-///
-/// @version 1
-/// @req REQ-ING-SIZ-001
 fn int_text(ty: KeyType) -> usize {
     int_range(ty).map_or(0, |(min, max, _)| {
         min.to_string().len().max(max.to_string().len())
@@ -124,11 +106,6 @@ fn int_text(ty: KeyType) -> usize {
 
 /// The longest value text of a type: `false`, an extreme integer, the longest float, or a
 /// string of `max_size` bytes each escaped to six (`\u00XX`) in quotes.
-///
-/// v2: public, shared with the desired value bound.
-/// @version 2
-/// @req REQ-ING-SIZ-001
-/// @req REQ-ING-DSH-007
 pub fn type_text(ty: KeyType, max_size: u32) -> usize {
     match ty {
         KeyType::Bool => 5,
@@ -139,22 +116,12 @@ pub fn type_text(ty: KeyType, max_size: u32) -> usize {
 }
 
 /// The longest quoted wire string of an enum.
-///
-/// @version 1
-/// @req REQ-ING-SIZ-001
 fn longest_wire(e: &super::enums::ResolvedEnum) -> usize {
     e.values().map(|m| m.wire.len() + 2).max().unwrap_or(2)
 }
 
 /// The longest reported text of a STATE key at a path of form `f`: a rendered list, an enum
 /// wire string (or its raw code), or its type's longest value (also an enum's integer form).
-///
-/// v2: an integer path carries the code.
-/// v3: a bool at an integer path is one digit.
-/// @version 3
-/// @req REQ-ING-SIZ-001
-/// @req REQ-ING-SHD-003
-/// @req REQ-ING-SHD-010
 fn key_text(key: &Key, f: &PathForm) -> usize {
     let raw = key.wire.outbound_unknown.as_deref() == Some("raw");
     let strings = key.enum_values.as_ref().filter(|_| !f.integer());
@@ -171,9 +138,6 @@ fn key_text(key: &Key, f: &PathForm) -> usize {
 
 /// The longest reported text of an enum key: its longest quoted wire string, or the key type's
 /// longest integer when unknown codes report raw and that is longer.
-///
-/// @version 1
-/// @req REQ-ING-SIZ-001
 fn enum_text(e: &super::enums::ResolvedEnum, raw: bool, ty: KeyType) -> usize {
     let wire = longest_wire(e);
     if raw {
@@ -184,11 +148,6 @@ fn enum_text(e: &super::enums::ResolvedEnum, raw: bool, ty: KeyType) -> usize {
 }
 
 /// The longest text of an echo-only value.
-///
-/// v2: public, shared with the desired value bound.
-/// @version 2
-/// @req REQ-ING-SIZ-001
-/// @req REQ-ING-DSH-007
 pub fn echo_text(e: &Echo) -> usize {
     match e.ty {
         EchoType::Bool => 5,
@@ -199,9 +158,6 @@ pub fn echo_text(e: &Echo) -> usize {
 }
 
 /// The text of a constant: its JSON value, the quoted `"M.m.p"`, or the quoted 64-hex hash.
-///
-/// @version 1
-/// @req REQ-ING-SIZ-001
 fn constant_text(tables: &Tables, c: &Constant) -> usize {
     match (&c.value, c.image) {
         (Some(v), _) => serde_json::to_string(v).map_or(0, |s| s.len()),
@@ -215,9 +171,6 @@ fn constant_text(tables: &Tables, c: &Constant) -> usize {
 }
 
 /// `[{"ec":"e<id>"},...]` with every error of the groups reported at `path`.
-///
-/// @version 1
-/// @req REQ-ING-SIZ-001
 fn errors_text(tables: &Tables, path: &str) -> usize {
     let ids: Vec<u32> = tables
         .error_groups
@@ -247,14 +200,6 @@ pub struct Trees {
 /// keys by scope, echo paths, constants and error groups in the full document; delta-scope
 /// keys, echo paths, forced constants and error groups in the delta; forced rows in the forced
 /// tree too.
-///
-/// v2: the delta tree, and key rows by scope; the contract-level rows in `row_paths`.
-/// v3: the error groups' field in the delta.
-/// @version 3
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-SIZ-001
-/// @req REQ-ING-SHD-003
-/// @req REQ-ING-SHD-004
 pub fn trees(tables: &Tables) -> Trees {
     let mut t = Trees {
         desired: PathTree::default(),
@@ -282,11 +227,6 @@ pub fn trees(tables: &Tables) -> Trees {
 /// Whether an echo of type `ty` writes the same JSON value as key `key` at path form `f`: a
 /// bool, an integer (an enum key's integer form too), a float, or a string (an enum key's wire
 /// string too).
-///
-/// v2: a bool at an integer path writes no JSON bool.
-/// @version 2
-/// @req REQ-ING-SHD-009
-/// @req REQ-ING-SHD-010
 fn same_encoding(ty: EchoType, key: &Key, f: &PathForm) -> bool {
     let strings = key.enum_values.is_some() && !f.integer();
     let integer = super::value::int_range(key.ty).is_some() && !strings;
@@ -300,9 +240,6 @@ fn same_encoding(ty: EchoType, key: &Key, f: &PathForm) -> bool {
 
 /// Whether a reported key writes echo row `e`'s delta member too, with the same encoding: the
 /// echo fires on a desired update, the key on a change of its value, and they share the member.
-///
-/// @version 1
-/// @req REQ-ING-SHD-009
 fn delta_twin(tables: &Tables, e: &Echo) -> bool {
     tables.keys.iter().filter(|k| k.role.reported()).any(|k| {
         k.wire
@@ -315,12 +252,6 @@ fn delta_twin(tables: &Tables, e: &Echo) -> bool {
 /// The echo rows: desired, and in the full document and the delta by their scope; one echo may
 /// share its delta member with a reported key of the same encoding (a second echo at the path
 /// is refused by the desired tree).
-///
-/// v2: no shared-member set (the desired tree refuses a second echo).
-/// @version 2
-/// @req REQ-ING-SHD-002
-/// @req REQ-ING-SHD-007
-/// @req REQ-ING-SHD-009
 fn echo_paths(t: &mut Trees, tables: &Tables) {
     for e in &tables.shadow.echo {
         t.desired.add("shadow_echo", &e.path, 0);
@@ -337,15 +268,6 @@ fn echo_paths(t: &mut Trees, tables: &Tables) {
 /// The contract-level rows: echo rows (`echo_paths`); constants in the full document, forced
 /// ones in the delta and the forced tree; the rejected-settings list in the delta (its path
 /// only: the delta tree places paths, and only the full and forced trees are sized).
-///
-/// v2: an echo row's scope.
-/// v3: echo rows through `echo_paths`.
-/// v4: the rejected-settings list.
-/// @version 4
-/// @req REQ-ING-SHD-002
-/// @req REQ-ING-SHD-003
-/// @req REQ-ING-SHD-007
-/// @req REQ-ING-SHD-011
 fn row_paths(t: &mut Trees, tables: &Tables) {
     echo_paths(t, tables);
     for c in &tables.shadow.constants {
@@ -363,15 +285,6 @@ fn row_paths(t: &mut Trees, tables: &Tables) {
 
 /// A key's rows: desired paths of a SETTINGS key; a reported (STATE or CONFIG) key's paths in the full document,
 /// the delta (and forced) by scope.
-///
-/// v2: by scope, each at its form's text.
-/// v3: each path once (entries for disjoint variants share one, in the all-variants view).
-/// v4: CONFIG keys are reported.
-/// @version 4
-/// @req REQ-ING-SHD-008
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-SHD-003
-/// @req REQ-ING-SHD-004
 fn key_rows(t: &mut Trees, key: &Key) {
     for path in &key.wire.shadow {
         match key.role {
@@ -384,10 +297,6 @@ fn key_rows(t: &mut Trees, key: &Key) {
 
 /// The longest text of `key` over its entries in one document (`in_doc`), or `None` when no
 /// entry is in it.
-///
-/// @version 1
-/// @req REQ-ING-SHD-010
-/// @req REQ-ING-SIZ-001
 fn doc_text(key: &Key, entries: &[&PathForm], in_doc: fn(&PathForm) -> bool) -> Option<usize> {
     entries
         .iter()
@@ -399,13 +308,6 @@ fn doc_text(key: &Key, entries: &[&PathForm], in_doc: fn(&PathForm) -> bool) -> 
 /// A STATE key's row at `path`, over its entries there: in the full document unless every one
 /// is delta-only, in the delta (and the forced tree when forced) unless every one is full-only,
 /// each at the longest text of the entries in that document.
-///
-/// v2: over every entry at the path.
-/// v3: sized per document (one path may carry a different form in each).
-/// @version 3
-/// @req REQ-ING-SHD-003
-/// @req REQ-ING-SHD-004
-/// @req REQ-ING-SHD-010
 fn state_row(t: &mut Trees, key: &Key, path: &str) {
     let entries: Vec<&PathForm> = key
         .wire

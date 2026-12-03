@@ -24,7 +24,6 @@ const WIRE_ATTRIBUTES: &[&str] = &[
 
 /// @brief `text` without the mapping: no attribute lines, no accept aliases, nothing after the
 /// contract-level marker.
-/// @version 1
 fn unmapped(text: &str) -> String {
     let head = text
         .split("\n# -- shadow wire mapping")
@@ -43,7 +42,6 @@ fn unmapped(text: &str) -> String {
 }
 
 /// @brief The JSON object of key `path` in contract.json.
-/// @version 1
 fn key(gen: &Path, path: &str) -> serde_json::Value {
     contract_json(gen)["keys"]
         .as_array()
@@ -56,7 +54,6 @@ fn key(gen: &Path, path: &str) -> serde_json::Value {
 
 /// @brief Copy `version` of the generic model into `dir` without its mapping, asserting every
 /// mapped file carried one.
-/// @version 1
 fn unmapped_copy(version: &str, dir: &Path) {
     copy_dir(&model(version), dir);
     for file in ["contract.toml", "ns/drive.toml", "ns/core.toml"] {
@@ -68,7 +65,6 @@ fn unmapped_copy(version: &str, dir: &Path) {
 }
 
 /// @brief A generated keyspace file of `gen`, parsed.
-/// @version 1
 fn read_json(gen: &Path, file: &str) -> serde_json::Value {
     serde_json::from_str(&fs::read_to_string(gen.join(file)).unwrap()).unwrap()
 }
@@ -172,7 +168,6 @@ fn the_keyspace_files_carry_the_mapping() {
 
 /// @brief The worst-case reported document of the 1.0 model for a variant, written out by hand:
 /// fan's longest wire string, its error ids, and every other row at its longest value.
-/// @version 1
 fn worst_document(fan: &str, errors: &str) -> String {
     let float = "-340282346638528859811704183484516925440.000000";
     let hash = "0".repeat(64);
@@ -261,7 +256,6 @@ fn every_command_is_enumerated_with_its_wire_rows() {
 }
 
 /// @brief The wire rows of drive.command.drive in a keyspace document.
-/// @version 1
 fn drive_rows(doc: &serde_json::Value) -> Vec<serde_json::Value> {
     doc["commands"]
         .as_array()
@@ -275,7 +269,6 @@ fn drive_rows(doc: &serde_json::Value) -> Vec<serde_json::Value> {
 }
 
 /// @brief The selector wire strings of rows.
-/// @version 1
 fn verbs(rows: &[serde_json::Value]) -> Vec<&str> {
     rows.iter()
         .map(|r| r["selector"]["wire"].as_str().unwrap())
@@ -370,7 +363,6 @@ fn any_one_row_kind_declares_a_mapping() {
 }
 
 /// @brief full_max_bytes of `v1_0` for sku_b after `edits`.
-/// @version 1
 fn full_bytes(dir: &Path, tag: &str, edits: &[(&str, &str, &str)]) -> u64 {
     let case = dir.join(tag);
     edited_copy("v1_0", &case, edits);
@@ -434,7 +426,6 @@ fn contract_json_names_why_a_command_is_internal() {
 const FAN_PATHS: &str = "shadow = [\"state.fanSpeed\", \"settings.fanSpeed\"]";
 
 /// @brief contract.json of `v1_0` for sku_b after `edits`, asserting it generates.
-/// @version 1
 fn edited_json(dir: &Path, tag: &str, edits: &[(&str, &str, &str)]) -> serde_json::Value {
     let case = dir.join(tag);
     edited_copy("v1_0", &case, edits);
@@ -445,7 +436,6 @@ fn edited_json(dir: &Path, tag: &str, edits: &[(&str, &str, &str)]) -> serde_jso
 }
 
 /// @brief The JSON object of key `path` in a parsed contract.json or keyspace key list.
-/// @version 1
 fn find_key<'a>(keys: &'a serde_json::Value, path: &str, field: &str) -> &'a serde_json::Value {
     keys.as_array()
         .unwrap()
@@ -637,7 +627,6 @@ fn a_conflict_in_both_documents_is_reported_once() {
 }
 
 /// @brief `text` with its key wire attributes but without contract-level rows and groups.
-/// @version 1
 fn keys_only(text: &str) -> String {
     let head = text.split("\n# -- shadow wire mapping").next().unwrap();
     let grouped = |l: &&str| l.starts_with("apply_group =") || l.starts_with("implies =");

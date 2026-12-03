@@ -16,15 +16,6 @@ type TopicField = fn(&Topic) -> Option<String>;
 const SHADOW_NAME: &str = "{shadow_name}";
 
 /// Every topic refusal.
-///
-/// v2: a template may use its topic's vars; the var rules.
-/// v3: the declared placeholders.
-/// v4: the var rules see the tables (a var's enum).
-/// @version 4
-/// @req REQ-ING-TOP-001
-/// @req REQ-ING-TOP-004
-/// @req REQ-ING-TOP-007
-/// @req REQ-ING-TOP-008
 pub fn check(tables: &Tables, errors: &mut Errors) {
     let topics = &tables.shadow.topics;
     let placeholders = &tables.shadow.placeholders;
@@ -48,13 +39,6 @@ pub fn check(tables: &Tables, errors: &mut Errors) {
 
 /// Whether every `{...}` of the topic's template is a per-device placeholder, a declared
 /// placeholder (`placeholders`) or a var of the topic, and every brace is paired.
-///
-/// v2: the topic's vars.
-/// v3: the declared placeholders.
-/// @version 3
-/// @req REQ-ING-TOP-001
-/// @req REQ-ING-TOP-004
-/// @req REQ-ING-TOP-007
 fn template_ok(t: &Topic, placeholders: &[TopicVar]) -> bool {
     let known = |name: &str| {
         PLACEHOLDERS.contains(&name)
@@ -70,9 +54,6 @@ fn template_ok(t: &Topic, placeholders: &[TopicVar]) -> bool {
 }
 
 /// Ids, templates, subscribe orders and local wrappers are unique.
-///
-/// @version 1
-/// @req REQ-ING-TOP-001
 fn unique(topics: &[Topic], errors: &mut Errors) {
     let fields: [(&str, TopicField); 4] = [
         ("id", |t| Some(t.id.clone())),
@@ -93,9 +74,6 @@ fn unique(topics: &[Topic], errors: &mut Errors) {
 }
 
 /// Subscription attributes are on sub topics; an ack names a pub topic.
-///
-/// @version 1
-/// @req REQ-ING-TOP-001
 fn placement(topics: &[Topic], t: &Topic, errors: &mut Errors) {
     let sub_only = t.subscribe_order.is_some()
         || t.local_wrapper.is_some()
@@ -120,9 +98,6 @@ fn placement(topics: &[Topic], t: &Topic, errors: &mut Errors) {
 
 /// An envelope id is required or has an absent value; a source's absent value is a member of its
 /// enum.
-///
-/// @version 1
-/// @req REQ-ING-TOP-001
 fn envelope(tables: &Tables, t: &Topic, errors: &mut Errors) {
     let Some(env) = &t.envelope else {
         return;
@@ -152,9 +127,6 @@ fn envelope(tables: &Tables, t: &Topic, errors: &mut Errors) {
 }
 
 /// The path segment after `/shadow/name/`, when the template has one.
-///
-/// @version 1
-/// @req REQ-ING-TOP-001
 fn shadow_name(template: &str) -> Option<&str> {
     let (_, rest) = template.split_once("/shadow/name/")?;
     rest.split('/').next()
@@ -162,9 +134,6 @@ fn shadow_name(template: &str) -> Option<&str> {
 
 /// A literal shadow name where another topic uses `{shadow_name}` is refused unless the
 /// topic keeps it explicitly; the flag is only for such a topic.
-///
-/// @version 1
-/// @req REQ-ING-TOP-001
 fn shadow_names(topics: &[Topic], errors: &mut Errors) {
     let placeholder = topics
         .iter()

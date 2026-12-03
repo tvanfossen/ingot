@@ -96,10 +96,6 @@ const INT_TYPES: &[TypeDesc] = &[
 ];
 
 /// Collect all integer keys from the model, grouped by type, with perfect hashes.
-///
-/// v2: keys and their IDs come from the shared codegen::encoded_keys.
-/// @version 2
-/// @req REQ-ING-GEN-005
 pub fn collect_integer_storage(
     model: &DataModel,
     ns_id: u16,
@@ -124,10 +120,6 @@ pub fn collect_integer_storage(
 }
 
 /// Build the storage group of one integer type in perfect-hash slot order.
-///
-/// v2: the G table is joined by the shared codegen::join_list.
-/// @version 2
-/// @req REQ-ING-GEN-005
 fn build_int_type_storage(
     desc: &TypeDesc,
     keys_with_meta: &[(u32, &KeyDef)],
@@ -167,9 +159,6 @@ fn build_int_type_storage(
 }
 
 /// C literal of an integer key's default (booleans as 1 or 0).
-///
-/// @version 1
-/// @req REQ-ING-GEN-005
 fn format_c_value(val: &toml::Value, _data_type: DataType) -> String {
     match val {
         toml::Value::Integer(i) => i.to_string(),

@@ -16,9 +16,6 @@ pub struct Range {
 
 impl Range {
     /// Whether `v` is in the range and on its grid.
-    ///
-    /// @version 1
-    /// @req REQ-ING-RNG-001
     pub fn contains(&self, v: i64) -> bool {
         (self.min..=self.max).contains(&v) && (v - self.min) % self.step == 0
     }
@@ -28,9 +25,6 @@ impl Range {
 pub type Units = BTreeMap<String, UnitDef>;
 
 /// Resolve and check the key's unit, range, allowed set, sentinel and scale from `def`.
-///
-/// @version 1
-/// @req REQ-ING-RNG-001
 pub fn apply(key: &mut Key, def: &KeyDef, units: Option<&Units>, errors: &mut Errors) {
     let mut refuse = |why: String| errors.push(format!("{}: {why}", key.path));
     check_unit(def, units, &mut refuse);
@@ -53,9 +47,6 @@ pub fn apply(key: &mut Key, def: &KeyDef, units: Option<&Units>, errors: &mut Er
 }
 
 /// The unit is a token of the vocabulary, and a scale other than 1 names its unit.
-///
-/// @version 1
-/// @req REQ-ING-RNG-001
 fn check_unit(def: &KeyDef, units: Option<&Units>, refuse: &mut impl FnMut(String)) {
     if let (Some(unit), Some(units)) = (&def.unit, units) {
         if !units.contains_key(unit) {
@@ -74,9 +65,6 @@ fn check_unit(def: &KeyDef, units: Option<&Units>, refuse: &mut impl FnMut(Strin
 
 /// The range from min/max/step: both bounds given, inside the type, on a grid of a positive
 /// step that divides the span.
-///
-/// @version 1
-/// @req REQ-ING-RNG-001
 fn range_of(def: &KeyDef, (lo, hi): (i64, i64), refuse: &mut impl FnMut(String)) -> Option<Range> {
     let (Some(min), Some(max)) = (def.min, def.max) else {
         if def.min.is_some() || def.max.is_some() || def.step.is_some() {
@@ -95,9 +83,6 @@ fn range_of(def: &KeyDef, (lo, hi): (i64, i64), refuse: &mut impl FnMut(String))
 }
 
 /// The allowed set: not combined with a range, non-empty, unique, inside the type.
-///
-/// @version 1
-/// @req REQ-ING-RNG-001
 fn allowed_of(
     def: &KeyDef,
     has_limits: bool,
@@ -122,18 +107,12 @@ fn allowed_of(
 }
 
 /// Whether the key's range or allowed set accepts `v` (false when it has neither).
-///
-/// @version 1
-/// @req REQ-ING-RNG-001
 fn accepts(key: &Key, v: i64) -> bool {
     key.range.is_some_and(|r| r.contains(v)) || key.allowed.as_ref().is_some_and(|a| a.contains(&v))
 }
 
 /// Every default (base and per variant) is accepted by the range or set, unless it is the
 /// `unset` sentinel; the sentinel itself equals the base default and lies outside.
-///
-/// @version 1
-/// @req REQ-ING-RNG-001
 fn check_defaults(key: &Key, def: &KeyDef, refuse: &mut impl FnMut(String)) {
     let limited = key.range.is_some() || key.allowed.is_some();
     if let Some(unset) = key.unset {

@@ -12,20 +12,17 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// @brief The fixture directory of the SDK tests.
-/// @version 1
 fn fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sdk")
 }
 
 /// @brief Generate the 1.1 model into `gen` with the neutral test binding.
-/// @version 1
 fn generate_bound(gen: &Path) {
     let binding = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sdk_binding");
     generate_ok("v1_1", gen, &["--sdk-binding", binding.to_str().unwrap()]);
 }
 
 /// @brief Run `cc` with `args` as strict C11, asserting success.
-/// @version 1
 fn cc(args: &[String]) {
     let strict = ["-std=c11", "-Wall", "-Wextra", "-pedantic", "-Werror"];
     let out = Command::new("cc")
@@ -41,7 +38,6 @@ fn cc(args: &[String]) {
 }
 
 /// @brief The include flags and source of principal `p`'s SDK in `gen`.
-/// @version 1
 fn sdk(gen: &Path, p: &str) -> [String; 2] {
     let dir = gen.join("sdk").join(p);
     [
@@ -51,13 +47,11 @@ fn sdk(gen: &Path, p: &str) -> [String; 2] {
 }
 
 /// @brief The text of principal `p`'s SDK header or source (`ext` "h" or "c").
-/// @version 1
 fn text(gen: &Path, p: &str, ext: &str) -> String {
     fs::read_to_string(gen.join("sdk").join(p).join(format!("sdk_{p}.{ext}"))).unwrap()
 }
 
 /// @brief The include flags of the runtime stand-in and the generated tables in `gen`.
-/// @version 1
 fn includes(gen: &Path) -> Vec<String> {
     vec![
         format!("-I{}", fixtures().display()),
@@ -81,7 +75,6 @@ fn every_principal_s_sdk_compiles() {
 
 /// @brief The neutral test binding, as-is or (`tera`) with every template named `<name>.tera`,
 /// copied into `dir`.
-/// @version 1
 fn test_binding(dir: &Path, tera: bool) -> PathBuf {
     let from = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sdk_binding");
     let to = dir.join(if tera { "binding_tera" } else { "binding" });
@@ -100,7 +93,6 @@ fn test_binding(dir: &Path, tera: bool) -> PathBuf {
 
 /// @brief Generate the 1.1 model with the test binding (`tera`: suffixed names), build the
 /// drive check against the recording store and run it.
-/// @version 1
 fn drive(dir: &Path, tera: bool) {
     let gen = dir.join(format!("gen_{tera}"));
     let binding = test_binding(dir, tera);
@@ -342,7 +334,6 @@ const NET_GRANT: &str = "{ namespace = \"net\", class = \"credentials\", access 
 /// @brief Generate the 1.1 model with a struct key drive.map.extra on sku_b only and a
 /// write-only right of app.net on drive.map.map_data into `dir/<variant>`, through a binding
 /// listing each principal's views; returns the output.
-/// @version 1
 fn with_variant_struct(dir: &Path, variant: &str) -> PathBuf {
     let key = format!(
         "[[classes.keys]]\nid = \"extra\"\nkey_index = 1\ntype = \"struct\"\nmax_size = 64\n\

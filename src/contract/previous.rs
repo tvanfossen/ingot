@@ -12,9 +12,6 @@ use std::collections::{BTreeMap, BTreeSet};
 const SENSITIVE_ROLES: [&str; 2] = ["RESET_REQUEST", "RESET_PRE_COMMAND"];
 
 /// Compare `cur` with `prev`; refusals go to `errors`, release-review lines are returned.
-///
-/// @version 1
-/// @req REQ-ING-TIV-012
 pub fn compare(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) -> Vec<String> {
     let (p, c) = (version(prev), version(cur));
     if c < p {
@@ -33,17 +30,11 @@ pub fn compare(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) -> Vec<Stri
 }
 
 /// `(major, minor)` of a snapshot.
-///
-/// @version 1
-/// @req REQ-ING-TIV-012
 fn version(s: &Snapshot) -> (u16, u16) {
     (s.contract.major, s.contract.minor)
 }
 
 /// Every previously reserved ID stays reserved.
-///
-/// @version 1
-/// @req REQ-ING-TIV-012
 fn reserved_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
     for id in prev.reserved.iter().filter(|id| !cur.reserved.contains(id)) {
         errors.push(format!("reserved ID {id:#010X} is no longer reserved"));
@@ -51,9 +42,6 @@ fn reserved_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
 }
 
 /// In a major bump, every previous ID is either live under the same path or reserved.
-///
-/// @version 1
-/// @req REQ-ING-TIV-012
 fn removed_ids_reserved(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
     let live: BTreeMap<u32, &str> = cur.keys.iter().map(|k| (k.id, k.path.as_str())).collect();
     for key in &prev.keys {
@@ -74,12 +62,6 @@ fn removed_ids_reserved(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
 
 /// Every previous key is still there with every attribute a minor may not change, its limits,
 /// its shadow mapping and its struct value header.
-///
-/// v2: the struct value header.
-/// @version 2
-/// @req REQ-ING-TIV-012
-/// @req REQ-ING-SHD-006
-/// @req REQ-ING-HDR-003
 fn keys_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
     let cur_keys: BTreeMap<&str, &KeyJson> =
         cur.keys.iter().map(|k| (k.path.as_str(), k)).collect();
@@ -101,18 +83,6 @@ fn keys_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
 
 /// Within a major: keys, principals and rights only grow, at a new minor, no well-known role
 /// moves, and units, ranges and the unit vocabulary are kept.
-///
-/// v2: well-known roles stay on their keys.
-/// v3: units, scale, sentinels and ranges (widen only), and the unit vocabulary.
-/// v4: the error groups.
-/// v5: the shadow wire mapping; the per-key checks moved to `keys_kept`.
-/// v6: command outcomes.
-/// v7: the codes of the enums topic vars name.
-/// @version 7
-/// @req REQ-ING-TIV-012
-/// @req REQ-ING-SHD-006
-/// @req REQ-ING-TIV-018
-/// @req REQ-ING-TOP-008
 fn minor_additive(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
     keys_kept(prev, cur, errors);
     outcomes_kept(prev, cur, errors);
@@ -128,9 +98,6 @@ fn minor_additive(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
 }
 
 /// Every unit token of `prev` keeps its quantity and meaning.
-///
-/// @version 1
-/// @req REQ-ING-RNG-001
 fn units_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
     for (token, def) in &prev.units {
         if cur.units.get(token) != Some(def) {
@@ -141,9 +108,6 @@ fn units_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
 
 /// Every well-known role of `prev` is still on the same key: moving one would change what the
 /// core reads and writes, which is a major (decided 2026-11-03).
-///
-/// @version 1
-/// @req REQ-ING-TIV-012
 fn roles_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
     let roles = |s: &Snapshot| -> BTreeMap<String, String> {
         s.keys
@@ -163,9 +127,6 @@ fn roles_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
 }
 
 /// Keys new since `prev` carry this version, and adding any needs a minor bump.
-///
-/// @version 1
-/// @req REQ-ING-TIV-012
 fn new_keys_at_this_version(
     prev: &Snapshot,
     cur: &Snapshot,
@@ -191,11 +152,6 @@ fn new_keys_at_this_version(
 
 /// An existing key keeps its ID (which encodes its type), version and every attribute a minor
 /// may not change.
-///
-/// v2: no separate type comparison; the type is part of the ID.
-/// v3: the error group and bit.
-/// @version 3
-/// @req REQ-ING-TIV-012
 fn key_unchanged(old: &KeyJson, new: &KeyJson, errors: &mut Errors) {
     let same = old.id == new.id
         && old.introduced_in == new.introduced_in
@@ -219,9 +175,6 @@ fn key_unchanged(old: &KeyJson, new: &KeyJson, errors: &mut Errors) {
 
 /// An existing key keeps its struct value header exactly (none stays none): the header is part
 /// of the value's layout, so changing it is a major, as a type change is.
-///
-/// @version 1
-/// @req REQ-ING-HDR-003
 fn header_kept(old: &KeyJson, new: &KeyJson, errors: &mut Errors) {
     if old.header != new.header {
         errors.push(format!(
@@ -233,10 +186,6 @@ fn header_kept(old: &KeyJson, new: &KeyJson, errors: &mut Errors) {
 
 /// An existing key keeps its unit, scale and sentinel, and accepts every value it accepted
 /// before (a range or allowed set may only widen).
-///
-/// v2: the limits are KeyJson::limits.
-/// @version 2
-/// @req REQ-ING-RNG-001
 fn limits_kept(old: &KeyJson, new: &KeyJson, errors: &mut Errors) {
     let same = old.unit == new.unit
         && old.limits.scale == new.limits.scale
@@ -250,10 +199,6 @@ fn limits_kept(old: &KeyJson, new: &KeyJson, errors: &mut Errors) {
 }
 
 /// Whether `new` accepts every value `old` did (an unlimited key accepts everything).
-///
-/// v2: the limits are KeyJson::limits.
-/// @version 2
-/// @req REQ-ING-RNG-001
 fn still_accepted(old: &KeyJson, new: &KeyJson) -> bool {
     let accepts = |v: i64| match (&new.limits.range, &new.limits.allowed) {
         (Some(r), _) => r.contains(v),
@@ -275,10 +220,6 @@ fn still_accepted(old: &KeyJson, new: &KeyJson) -> bool {
 
 /// Whether `new` keeps every (name, code) member of `old`: both absent, or both present and
 /// every old name still has its code (a minor may add members).
-///
-/// @version 1
-/// @req REQ-ING-TIV-016
-/// @req REQ-ING-TIV-018
 fn members_kept(old: Option<&BTreeMap<String, i64>>, new: Option<&BTreeMap<String, i64>>) -> bool {
     match (old, new) {
         (None, None) => true,
@@ -288,12 +229,6 @@ fn members_kept(old: Option<&BTreeMap<String, i64>>, new: Option<&BTreeMap<Strin
 }
 
 /// Every previous enum member keeps its value, and every previous number its wire string.
-///
-/// v2: wire strings too (a snapshot from before wire strings has none to keep).
-/// v3: the members compared by `members_kept`.
-/// @version 3
-/// @req REQ-ING-TIV-012
-/// @req REQ-ING-TIV-016
 fn enum_kept(old: &KeyJson, new: &KeyJson) -> bool {
     let values = members_kept(old.enum_values.as_ref(), new.enum_values.as_ref());
     let empty = BTreeMap::new();
@@ -308,9 +243,6 @@ fn enum_kept(old: &KeyJson, new: &KeyJson) -> bool {
 
 /// Every previous command that named outcomes still names them, each previous outcome with its
 /// code (a command removed in a minor is refused with its keys).
-///
-/// @version 1
-/// @req REQ-ING-TIV-018
 fn outcomes_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
     let now: BTreeMap<&str, &CommandJson> =
         cur.commands.iter().map(|c| (c.path.as_str(), c)).collect();
@@ -329,9 +261,6 @@ fn outcomes_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
 
 /// Every previous enum a topic var named keeps each (name, code) pair while a var still names
 /// it (a dropped reference is refused with its var).
-///
-/// @version 1
-/// @req REQ-ING-TOP-008
 fn var_enum_codes_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
     for (name, old) in &prev.var_enums {
         let new = cur.var_enums.get(name);
@@ -344,9 +273,6 @@ fn var_enum_codes_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
 }
 
 /// Every previous principal is still there with the same uid, token, kind and flags.
-///
-/// @version 1
-/// @req REQ-ING-TIV-012
 fn principals_unchanged(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
     for old in &prev.principals {
         let kept = cur.principals.iter().any(|new| {
@@ -364,9 +290,6 @@ fn principals_unchanged(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
 }
 
 /// Previous principals keep exactly their rights on previous keys.
-///
-/// @version 1
-/// @req REQ-ING-TIV-012
 fn rights_unchanged(
     prev: &Snapshot,
     cur: &Snapshot,
@@ -389,9 +312,6 @@ fn rights_unchanged(
 
 /// Release-review lines: new principals granted read on an existing secret, or write on an
 /// existing MFG or reset key.
-///
-/// @version 1
-/// @req REQ-ING-TIV-012
 fn review(prev: &Snapshot, cur: &Snapshot) -> Vec<String> {
     let old: BTreeMap<&str, &KeyJson> = prev.keys.iter().map(|k| (k.path.as_str(), k)).collect();
     let known: BTreeSet<&str> = prev.principals.iter().map(|p| p.name.as_str()).collect();
@@ -414,10 +334,6 @@ fn review(prev: &Snapshot, cur: &Snapshot) -> Vec<String> {
 }
 
 /// Whether `access` on `key` is a grant a release review must acknowledge.
-///
-/// v2: reset roles only (see SENSITIVE_ROLES).
-/// @version 2
-/// @req REQ-ING-TIV-012
 fn sensitive(key: &KeyJson, access: &str) -> bool {
     let writes = access.contains('w');
     let reset = key
@@ -429,9 +345,6 @@ fn sensitive(key: &KeyJson, access: &str) -> bool {
 
 /// Every previous error group keeps its width, wire base, writer and published range, and its
 /// reserved bits only grow.
-///
-/// @version 1
-/// @req REQ-ING-ERR-001
 fn error_groups_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
     for old in &prev.error_groups {
         let kept = cur.error_groups.iter().any(|new| {

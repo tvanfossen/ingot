@@ -10,7 +10,6 @@ use std::fs;
 use std::path::Path;
 
 /// @brief The value of `#define <name> <n>u` in the dsh_tables.h of `gen`.
-/// @version 1
 fn bound(gen: &Path, name: &str) -> u64 {
     let h = fs::read_to_string(gen.join("dsh_tables.h")).unwrap();
     let rest = h
@@ -26,8 +25,6 @@ fn bound(gen: &Path, name: &str) -> u64 {
 }
 
 /// @brief The five bounds of `gen`, in header order.
-/// v2: the desired value bound.
-/// @version 2
 fn bounds(gen: &Path) -> [u64; 5] {
     [
         bound(gen, "DSH_REJECTED_MAX_ITEMS"),
@@ -40,8 +37,6 @@ fn bounds(gen: &Path) -> [u64; 5] {
 
 /// @brief Generate the 1.1 model with `edits` for `variant` under `dir/tag`, walk its tables in
 /// C (which recomputes the bounds), and read its bounds.
-/// v2: five bounds; the C walk.
-/// @version 2
 fn generated(dir: &Path, tag: &str, variant: &str, edits: &[(&str, &str, &str)]) -> [u64; 5] {
     let case = dir.join(tag);
     edited_copy("v1_1", &case, edits);

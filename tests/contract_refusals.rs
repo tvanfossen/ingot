@@ -509,16 +509,12 @@ const REJECTED_AT: &str = "[[shadow_constant]]\npath = \"state.connected\"";
 
 /// @brief `REJECTED_AT` with the list declared before it: `fields` is its `path` line and any
 /// further lines (`variants`).
-/// v2: further lines.
-/// @version 2
 fn rejected_at(fields: &str) -> String {
     format!("[shadow_rejected]\n{fields}\n\n{REJECTED_AT}")
 }
 
 /// @brief Generate the `version` model (in `dir/tag`) with the list declared by `fields` (none:
 /// no list) against the contract.json in `prev`; returns (success, stderr).
-/// v2: the declaration's fields, and the case named by `tag`.
-/// @version 2
 fn against(dir: &Path, tag: &str, fields: Option<&str>, prev: &Path) -> (bool, String) {
     let case = dir.join(tag);
     let edits = fields.map(|f| ("contract.toml", REJECTED_AT, rejected_at(f)));
@@ -532,7 +528,6 @@ fn against(dir: &Path, tag: &str, fields: Option<&str>, prev: &Path) -> (bool, S
 
 /// @brief Generate the 1.0 model with the list declared by `fields` into `dir/prev/out`, for
 /// sku_a; returns that output directory.
-/// @version 1
 fn previous_with(dir: &Path, fields: &str) -> std::path::PathBuf {
     let prev = dir.join("prev");
     edited_copy(
@@ -582,14 +577,12 @@ fn the_rejected_settings_path_is_frozen_per_variant() {
 }
 
 /// @brief The telemetry topic limited to `variants` (a TOML list).
-/// @version 1
 fn telemetry_on(variants: &str) -> String {
     format!("{TELEMETRY}\nvariants = {variants}")
 }
 
 /// @brief Generate the 1.1 model with the telemetry topic on `variants` against `prev`;
 /// returns (success, stderr).
-/// @version 1
 fn telemetry_against(dir: &Path, tag: &str, variants: &str, prev: &Path) -> (bool, String) {
     let case = dir.join(tag);
     edited_copy(
@@ -627,14 +620,12 @@ fn a_topic_is_frozen_per_variant() {
 
 /// @brief Placeholder sku of `max_len` and a new topic using it, declared before the telemetry
 /// topic (which stays as it is).
-/// @version 1
 fn sku_placeholder(max_len: u16) -> String {
     format!("[[placeholders]]\nname = \"sku\"\nmax_len = {max_len}\n\n[[topics]]\nid = \"by_sku\"\ntemplate = \"{{stage}}/{{sku}}/by\"\ndirection = \"pub\"\n\n{TELEMETRY_TOPIC}")
 }
 
 /// @brief Generate `version` with the sku placeholder of `max_len` (none: unedited) into
 /// `dir/tag`, against `prev` when given; returns (success, stderr).
-/// @version 1
 fn with_sku(
     dir: &Path,
     tag: &str,
@@ -686,7 +677,6 @@ const OTA_GRANTS_END: &str =
 
 /// @brief Generate the 1.1 model edited by `edits` (file, from, to) against 1.0; return the
 /// release-review lines.
-/// @version 1
 fn review_lines(tag: &str, edits: &[(&str, &str, &str)]) -> Vec<String> {
     let dir = unique_dir(tag);
     let (prev, model_dir, gen) = (dir.join("prev"), dir.join("model"), dir.join("gen"));
@@ -749,7 +739,6 @@ fn a_well_known_role_may_not_move_in_a_minor() {
 
 /// @brief Run contract mode on `model_dir/contract.toml` and assert it is refused with a log
 /// containing `expected`, generating nothing.
-/// @version 1
 fn refused(model_dir: &Path, expected: &str) {
     let out = model_dir.join("out");
     let (ok, stderr) = generate(&model_dir.join("contract.toml"), &out, &[]);
@@ -877,7 +866,6 @@ fn a_model_declaring_variants_needs_a_declared_variant() {
 
 /// @brief Remove the fields ingot added after TIV 1.0 shipped (variants, enum_wire) from the
 /// contract.json in `gen`, as an older ingot would have written it.
-/// @version 1
 fn strip_to_old_snapshot(gen: &Path) {
     let path = gen.join("contract.json");
     let mut json: serde_json::Value =

@@ -34,9 +34,6 @@ pub struct HeaderField {
 }
 
 /// The header's byte count: the end of its last field.
-///
-/// @version 1
-/// @req REQ-ING-HDR-001
 pub fn header_bytes(fields: &[HeaderField]) -> u32 {
     fields.last().map_or(0, |f| f.offset + f.size)
 }
@@ -53,9 +50,6 @@ pub struct HeaderJson {
 
 impl HeaderJson {
     /// The header fields and byte count of key `k`.
-    ///
-    /// @version 1
-    /// @req REQ-ING-HDR-001
     pub fn of(k: &Key) -> Self {
         HeaderJson {
             header: k.header.clone(),
@@ -65,9 +59,6 @@ impl HeaderJson {
 }
 
 /// The fields of `defs` laid out in order with no padding.
-///
-/// @version 1
-/// @req REQ-ING-HDR-001
 fn layout(defs: &[HeaderFieldDef]) -> Vec<HeaderField> {
     let mut offset = 0;
     defs.iter()
@@ -87,9 +78,6 @@ fn layout(defs: &[HeaderFieldDef]) -> Vec<HeaderField> {
 
 /// What is wrong with the fields themselves: an empty list, a type outside `FIELD_TYPES`, a name
 /// that is not a C identifier or is repeated.
-///
-/// @version 1
-/// @req REQ-ING-HDR-001
 fn field_refusals(defs: &[HeaderFieldDef]) -> Vec<String> {
     let mut out = Vec::new();
     if defs.is_empty() {
@@ -115,9 +103,6 @@ fn field_refusals(defs: &[HeaderFieldDef]) -> Vec<String> {
 
 /// What is wrong with a header on `key`: it is not a struct key, its fields, or the header
 /// leaves no payload byte in max_size.
-///
-/// @version 1
-/// @req REQ-ING-HDR-001
 fn refusals(key: &Key, defs: &[HeaderFieldDef], fields: &[HeaderField]) -> Vec<String> {
     let mut out = field_refusals(defs);
     let bytes = header_bytes(fields);
@@ -137,9 +122,6 @@ fn refusals(key: &Key, defs: &[HeaderFieldDef], fields: &[HeaderField]) -> Vec<S
 
 /// The resolved header of `key` (declared `defs`), `None` when it declares none or is refused;
 /// each refusal goes to `errors`. `key` is sized already.
-///
-/// @version 1
-/// @req REQ-ING-HDR-001
 pub fn resolve(
     key: &Key,
     defs: Option<&[HeaderFieldDef]>,
@@ -191,9 +173,6 @@ pub struct HeaderView {
 }
 
 /// The kind of a header field's type: `bool`, `signed` or `unsigned`.
-///
-/// @version 1
-/// @req REQ-ING-HDR-002
 fn kind(ty: KeyType) -> &'static str {
     match ty {
         KeyType::Bool => "bool",
@@ -203,9 +182,6 @@ fn kind(ty: KeyType) -> &'static str {
 }
 
 /// The C expression assembling `size` little-endian bytes at `in[offset]` into a `uint32_t`.
-///
-/// @version 1
-/// @req REQ-ING-HDR-002
 fn word(offset: u32, size: u32) -> String {
     (0..size)
         .map(|i| match i {
@@ -219,9 +195,6 @@ fn word(offset: u32, size: u32) -> String {
 /// The C expression converting the word `u` of a field to its `ctype`: a cast for an unsigned
 /// type, and for a signed one the two's-complement value through `int64_t`, in range before it
 /// is narrowed.
-///
-/// @version 1
-/// @req REQ-ING-HDR-002
 fn value(ty: KeyType, ctype: &str, size: u32) -> String {
     let bits = 8 * size;
     match kind(ty) {
@@ -235,9 +208,6 @@ fn value(ty: KeyType, ctype: &str, size: u32) -> String {
 }
 
 /// The view of one field of a header whose constants start with `prefix`.
-///
-/// @version 1
-/// @req REQ-ING-HDR-002
 fn field_view(prefix: &str, f: &HeaderField) -> FieldView {
     let ctype = scalar(f.ty).map_or("", |(c, _, _)| c);
     FieldView {
@@ -253,9 +223,6 @@ fn field_view(prefix: &str, f: &HeaderField) -> FieldView {
 }
 
 /// The view of `key`'s header, when it has one.
-///
-/// @version 1
-/// @req REQ-ING-HDR-002
 pub fn view(key: &Key) -> Option<HeaderView> {
     let fields = key.header.as_ref()?;
     let ident = key.path.replace('.', "_");
@@ -275,9 +242,6 @@ pub fn view(key: &Key) -> Option<HeaderView> {
 }
 
 /// Every header of the tables' keys, in key ID order.
-///
-/// @version 1
-/// @req REQ-ING-HDR-002
 pub fn views(tables: &Tables) -> Vec<HeaderView> {
     tables.keys.iter().filter_map(view).collect()
 }
@@ -286,9 +250,6 @@ pub fn views(tables: &Tables) -> Vec<HeaderView> {
 /// The decode name stands for the encode name (as long, and neither can equal the other's form)
 /// and the type name (shorter); a lower-case name collides only where the key's
 /// `_HEADER_BYTES` does, and never with an upper-case one.
-///
-/// @version 1
-/// @req REQ-ING-HDR-002
 fn names(h: &HeaderView) -> Vec<String> {
     let mut all = vec![
         format!("{}_HEADER_BYTES", h.prefix),
@@ -301,9 +262,6 @@ fn names(h: &HeaderView) -> Vec<String> {
 
 /// Every header name is a C identifier of at most `NAME_MAX` characters that no other header
 /// name or enum constant of dmt_constants.h has.
-///
-/// @version 1
-/// @req REQ-ING-HDR-002
 pub fn check(tables: &Tables, errors: &mut Errors) {
     let mut owner: BTreeMap<String, String> = enum_constants(tables)
         .into_iter()

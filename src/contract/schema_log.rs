@@ -31,8 +31,6 @@ pub const BACKINGS: [Backing; 4] = [
 impl Backing {
     /// `DMT_LB_*` code.
     ///
-    /// @version 1
-    /// @req REQ-ING-LOG-001
     /// @return the code.
     pub fn code(self) -> u8 {
         self as u8
@@ -40,8 +38,6 @@ impl Backing {
 
     /// Whether the backing writes flash.
     ///
-    /// @version 1
-    /// @req REQ-ING-LOG-003
     /// @return true for the flash backings.
     pub fn flash(self) -> bool {
         matches!(self, Backing::FlashOnTrigger | Backing::FlashGroup)
@@ -49,8 +45,6 @@ impl Backing {
 
     /// Name used in the model, contract.json and refusal messages.
     ///
-    /// @version 1
-    /// @req REQ-ING-LOG-004
     /// @return the name.
     pub fn name(self) -> &'static str {
         match self {
@@ -88,8 +82,6 @@ pub enum FlushTrigger {
 
 /// Bit mask of a set of codes (`1 << code` each).
 ///
-/// @version 1
-/// @req REQ-ING-LOG-001
 /// @return the mask.
 pub fn mask<T: Copy>(items: &[T], code: impl Fn(T) -> u8) -> u16 {
     items.iter().fold(0, |acc, &i| acc | (1 << code(i)))
@@ -97,8 +89,6 @@ pub fn mask<T: Copy>(items: &[T], code: impl Fn(T) -> u8) -> u16 {
 
 /// `DMT_LL_*` code of a level.
 ///
-/// @version 1
-/// @req REQ-ING-LOG-001
 /// @return the code.
 pub fn level_code(level: Level) -> u8 {
     level as u8
@@ -106,8 +96,6 @@ pub fn level_code(level: Level) -> u8 {
 
 /// Bit index of a flush trigger in `DMT_LT_*`.
 ///
-/// @version 1
-/// @req REQ-ING-LOG-001
 /// @return the bit index.
 pub fn trigger_code(trigger: FlushTrigger) -> u8 {
     trigger as u8

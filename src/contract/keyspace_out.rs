@@ -12,9 +12,6 @@ use tera::{Context, Tera};
 
 /// The base tables and every declared variant's tables, for the all-variants file. A refusal
 /// in any variant is a refusal of this run, named with the variant.
-///
-/// @version 1
-/// @req REQ-ING-KSP-001
 pub fn build_all(
     contract: &Path,
     declared: &[String],
@@ -35,9 +32,6 @@ pub fn build_all(
 const MQTT_PAYLOAD_BYTES: usize = 128 * 1024;
 
 /// The resolved body and its gzip; refused when one MQTT message cannot carry it as base64.
-///
-/// @version 1
-/// @req REQ-ING-KSP-001
 fn body(tables: &Tables, commit: &str) -> Result<(String, Vec<u8>), Box<dyn std::error::Error>> {
     let body = serde_json::to_string(&keyspace::resolved(tables, commit))?;
     let gz = gzip(body.as_bytes())?;
@@ -54,11 +48,6 @@ fn body(tables: &Tables, commit: &str) -> Result<(String, Vec<u8>), Box<dyn std:
 
 /// Write the keyspace files into `out`; refuse a body that one MQTT message cannot carry.
 /// Returns the resolved body's hash (the head's `hash`).
-///
-/// v2: returns the body's hash, for the image constants of the shadow tables.
-/// @version 2
-/// @req REQ-ING-KSP-001
-/// @req REQ-ING-DSH-005
 pub fn write(
     tera: &Tera,
     tables: &Tables,
@@ -79,11 +68,6 @@ pub fn write(
 }
 
 /// Write the variant's resolved body, its gzip and its head file; returns the head's hash.
-///
-/// v2: returns the hash.
-/// @version 2
-/// @req REQ-ING-KSP-001
-/// @req REQ-ING-DSH-005
 fn write_resolved(tables: &Tables, body: &str, gz: &[u8], out: &Path) -> std::io::Result<String> {
     let stem = format!("keyspace.{}", sku(tables));
     let head = keyspace::head(tables, body.as_bytes(), gz.len());
@@ -94,9 +78,6 @@ fn write_resolved(tables: &Tables, body: &str, gz: &[u8], out: &Path) -> std::io
 }
 
 /// The variant's file-name part: its name, or `base` for a run without one.
-///
-/// @version 1
-/// @req REQ-ING-KSP-001
 fn sku(tables: &Tables) -> &str {
     if tables.variant.is_empty() {
         "base"
@@ -106,9 +87,6 @@ fn sku(tables: &Tables) -> &str {
 }
 
 /// Deterministic gzip of `bytes`: best compression, no file name, mtime 0.
-///
-/// @version 1
-/// @req REQ-ING-KSP-001
 fn gzip(bytes: &[u8]) -> std::io::Result<Vec<u8>> {
     let mut enc: GzEncoder<Vec<u8>> = GzBuilder::new()
         .mtime(0)

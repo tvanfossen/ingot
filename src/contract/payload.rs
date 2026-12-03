@@ -10,17 +10,11 @@ use super::shadow_size::PathTree;
 use std::collections::BTreeMap;
 
 /// `topic_payload <topic> <path>`, a member's name.
-///
-/// @version 1
-/// @req REQ-ING-TOP-003
 pub fn name(r: &PayloadRow) -> String {
     format!("topic_payload {} {}", r.topic, r.path)
 }
 
 /// The key a member carries, when it names one that exists.
-///
-/// @version 1
-/// @req REQ-ING-TOP-003
 pub fn key_of<'a>(tables: &'a Tables, r: &PayloadRow) -> Option<&'a Key> {
     r.key
         .as_deref()
@@ -30,9 +24,6 @@ pub fn key_of<'a>(tables: &'a Tables, r: &PayloadRow) -> Option<&'a Key> {
 
 /// The refusal of a member's source: a pub topic, exactly one of key, value or image, a known
 /// key with a JSON value.
-///
-/// @version 1
-/// @req REQ-ING-TOP-003
 fn source_rule(tables: &Tables, r: &PayloadRow) -> Option<String> {
     let pub_topic = tables
         .shadow
@@ -59,9 +50,6 @@ fn source_rule(tables: &Tables, r: &PayloadRow) -> Option<String> {
 
 /// The refusal of a member's form: `as` only on an enum key, and `outbound_unknown` exactly on
 /// an enum key's wire-string member, as `raw` or a wire string of the enum.
-///
-/// @version 1
-/// @req REQ-ING-TOP-003
 fn form_rule(key: Option<&Key>, r: &PayloadRow) -> Option<String> {
     let e = key.and_then(|k| k.enum_values.as_ref());
     let strings = e.filter(|_| r.form != Some(super::schema::WireForm::Integer));
@@ -80,9 +68,6 @@ fn form_rule(key: Option<&Key>, r: &PayloadRow) -> Option<String> {
 
 /// Every payload refusal (T3): each member's source and form, and the paths of each topic's
 /// payload (dotted identifiers, one member per path, no path both a value and an object).
-///
-/// @version 1
-/// @req REQ-ING-TOP-003
 pub fn check(tables: &Tables, errors: &mut Errors) {
     let mut trees: BTreeMap<&str, PathTree> = BTreeMap::new();
     for r in &tables.shadow.payload {

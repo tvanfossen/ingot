@@ -14,7 +14,6 @@ const STOP_ROW: &str =
 
 /// @brief One internal `[[shadow_commands]]` row on `topic` selected by `selector` (TOML inline
 /// table), with `extra` lines (body, variants) and id `id`.
-/// @version 1
 fn internal_row(topic: &str, selector: &str, extra: &str, id: u16) -> String {
     format!(
         "\n\n[[shadow_commands]]\ntopic = \"{topic}\"\n{extra}selector = {selector}\n\
@@ -23,7 +22,6 @@ fn internal_row(topic: &str, selector: &str, extra: &str, id: u16) -> String {
 }
 
 /// @brief Generate the 1.1 model with `rows` appended after its stop row, for `variant`.
-/// @version 1
 fn generated_with(dir: &Path, variant: &str, rows: &str) -> PathBuf {
     let case = dir.join("model");
     let to = format!("{STOP_ROW}{rows}");
@@ -35,7 +33,6 @@ fn generated_with(dir: &Path, variant: &str, rows: &str) -> PathBuf {
 }
 
 /// @brief The internal defines of `gen` as `NAME=value` texts.
-/// @version 1
 fn named(gen: &Path) -> Vec<String> {
     internal_defines(gen)
         .into_iter()
@@ -181,7 +178,6 @@ fn a_model_without_internal_ids_states_no_internal_constant() {
 
 /// @brief Generate the 1.1 model with `rows` appended after its stop row and assert it is
 /// refused with `expected`.
-/// @version 1
 fn refused_with(tag: &str, rows: &str, expected: &str) {
     let dir = unique_dir(tag);
     let case = dir.join("model");

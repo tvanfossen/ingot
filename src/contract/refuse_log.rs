@@ -12,13 +12,6 @@ use std::collections::btree_map::Entry;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Run every log stream refusal.
-///
-/// v2: key roles, state keys, the stream's own process and flush triggers.
-/// @version 2
-/// @req REQ-ING-LOG-004
-/// @req REQ-ING-LOG-003
-/// @req REQ-ING-LOG-006
-/// @req REQ-ING-LOG-008
 pub fn check(tables: &Tables, errors: &mut Errors) {
     names(tables, errors);
     roles(tables, errors);
@@ -33,9 +26,6 @@ pub fn check(tables: &Tables, errors: &mut Errors) {
 }
 
 /// Stream names unique and lower-case identifiers.
-///
-/// @version 1
-/// @req REQ-ING-LOG-004
 fn names(tables: &Tables, errors: &mut Errors) {
     let mut seen = BTreeSet::new();
     for (_, s) in streams(tables) {
@@ -53,9 +43,6 @@ fn names(tables: &Tables, errors: &mut Errors) {
 
 /// Each key serves one log role in one stream: a key named again, as any of the ctl_key,
 /// drop_counter_key and state_key of any stream, is refused where it is named again.
-///
-/// @version 1
-/// @req REQ-ING-LOG-008
 fn roles(tables: &Tables, errors: &mut Errors) {
     let mut seen: BTreeMap<&str, (&str, &str)> = BTreeMap::new();
     for (_, s) in streams(tables) {
@@ -84,8 +71,6 @@ fn roles(tables: &Tables, errors: &mut Errors) {
 
 /// Whether `name` is `[a-z][a-z0-9_]*`.
 ///
-/// @version 1
-/// @req REQ-ING-LOG-004
 /// @return true for a lower-case identifier.
 fn identifier(name: &str) -> bool {
     let mut chars = name.chars();
@@ -95,9 +80,6 @@ fn identifier(name: &str) -> bool {
 
 /// Index of the key at `path` when it is an unsigned integer key.
 ///
-/// @version 1
-/// @req REQ-ING-LOG-004
-/// @req REQ-ING-LOG-007
 /// @return the index, or None.
 fn unsigned_key(tables: &Tables, path: &str) -> Option<usize> {
     let unsigned = [KeyType::Uint8, KeyType::Uint16, KeyType::Uint32];
@@ -108,10 +90,6 @@ fn unsigned_key(tables: &Tables, path: &str) -> Option<usize> {
 
 /// What is wrong with the stream's control, drop-counter and state keys.
 ///
-/// v2: the state key: an unsigned integer key no principal may write.
-/// @version 2
-/// @req REQ-ING-LOG-004
-/// @req REQ-ING-LOG-007
 /// @return the reasons.
 fn keys(tables: &Tables, s: &LogStream) -> Vec<String> {
     let mut out = Vec::new();
@@ -145,8 +123,6 @@ fn keys(tables: &Tables, s: &LogStream) -> Vec<String> {
 /// and its token sub-consumers) that may write the stream's ctl_key; the core's stream (`None`)
 /// has none.
 ///
-/// @version 1
-/// @req REQ-ING-LOG-008
 /// @return the reasons.
 fn own_switch(tables: &Tables, p: Option<usize>, s: &LogStream) -> Vec<String> {
     let ctl = &s.def.ctl_key;
@@ -170,11 +146,6 @@ fn own_switch(tables: &Tables, p: Option<usize>, s: &LogStream) -> Vec<String> {
 /// What is wrong with the stream's levels, backing, line cap, flash figures and version on the
 /// tables' variant.
 ///
-/// v2: the longest line fits one ring record (`line_fits`).
-/// @version 2
-/// @req REQ-ING-LOG-004
-/// @req REQ-ING-LOG-003
-/// @req REQ-ING-LOG-010
 /// @return the reasons.
 fn shape(tables: &Tables, s: &LogStream) -> Vec<String> {
     let (d, v) = (&s.def, tables.variant.as_str());
@@ -209,8 +180,6 @@ fn shape(tables: &Tables, s: &LogStream) -> Vec<String> {
 /// Whether a line of `max_line` bytes and its ring record header fit a ring of `ram_cap` bytes;
 /// the sum is taken in 64 bits so no declared size can wrap it.
 ///
-/// @version 1
-/// @req REQ-ING-LOG-010
 /// @return true when the longest line fits one record of an empty ring.
 fn line_fits(max_line: u32, ram_cap: u32) -> bool {
     u64::from(max_line) + u64::from(RING_RECORD_HEADER_BYTES) <= u64::from(ram_cap)
@@ -219,8 +188,6 @@ fn line_fits(max_line: u32, ram_cap: u32) -> bool {
 /// What is wrong with the stream's flush triggers: triggers with no flash backing on any
 /// variant, and flash on trigger allowed on the tables' variant with no trigger.
 ///
-/// @version 1
-/// @req REQ-ING-LOG-009
 /// @return the reasons.
 fn triggers(tables: &Tables, s: &LogStream) -> Vec<String> {
     let flush = &s.def.flush;
@@ -240,9 +207,6 @@ fn triggers(tables: &Tables, s: &LogStream) -> Vec<String> {
 
 /// What is wrong with a flash stream's segment, rate and line figures.
 ///
-/// @version 1
-/// @req REQ-ING-LOG-003
-/// @req REQ-ING-LOG-004
 /// @return the reasons.
 fn flash(s: &LogStream) -> Vec<String> {
     let d = &s.def;

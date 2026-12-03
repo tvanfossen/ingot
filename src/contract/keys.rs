@@ -69,9 +69,6 @@ pub struct Key {
 
 impl Key {
     /// `DMT_KF_*` flags of this key.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-003
     pub fn flags(&self) -> u16 {
         let part = match self.command.as_ref().map(|(_, part)| *part) {
             Some(CmdPart::Command) => KF_CMD,
@@ -88,9 +85,6 @@ impl Key {
     }
 
     /// `DMT_X_*` mask: struct keys need the socket's fd passing; secrets never cross UART.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-003
     pub fn xport(&self) -> u8 {
         match (self.ty, self.secret) {
             (KeyType::Struct, _) => X_UNIX,
@@ -101,9 +95,6 @@ impl Key {
 
     /// The key's deferred interval, 0 unless it is a deferred key (a class default interval
     /// does not apply to the class's non-deferred keys).
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-003
     pub fn effective_deferred_ms(&self) -> u32 {
         if self.persist == Persist::Deferred {
             self.deferred_ms
@@ -127,9 +118,6 @@ pub struct ClassCtx<'a> {
 
 impl ClassCtx<'_> {
     /// Encoded ID of index `index` and type `ty` in this class, flag bits zero.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-003
     fn id(&self, index: u16, ty: KeyType) -> u32 {
         KeyEncoding {
             namespace: self.ns.meta.namespace_id,
@@ -144,23 +132,11 @@ impl ClassCtx<'_> {
     }
 
     /// `namespace.class.name`
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-003
     fn path(&self, name: &str) -> String {
         format!("{}.{}.{name}", self.ns.meta.id, self.class.id)
     }
 
     /// A key of this class with every field at its class default.
-    ///
-    /// v2: no range, allowed set or sentinel, scale 1.
-    /// v3: no enum name.
-    /// v4: no error group.
-    /// v5: no shadow wire attributes.
-    /// v6: no header.
-    /// @version 6
-    /// @req REQ-ING-TIV-003
-    /// @req REQ-ING-HDR-001
     fn base(&self, name: &str, index: u16, ty: KeyType, introduced: Version) -> Key {
         Key {
             id: self.id(index, ty),
@@ -205,9 +181,6 @@ pub type Errors = Vec<String>;
 const MAX_KEY_INDEX: u16 = 1023;
 
 /// Record an error when `index` does not fit the key-index field.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 fn check_index(ctx: &ClassCtx, name: &str, index: u16, errors: &mut Errors) {
     if index > MAX_KEY_INDEX {
         errors.push(format!(
@@ -218,16 +191,6 @@ fn check_index(ctx: &ClassCtx, name: &str, index: u16, errors: &mut Errors) {
 }
 
 /// Resolve one declared key; problems go to `errors`.
-///
-/// v2: units, ranges, allowed sets, sentinels and scale.
-/// v3: the enum name, for the keyspace.
-/// v4: the shadow wire attributes.
-/// v5: the struct value header.
-/// @version 5
-/// @req REQ-ING-TIV-003
-/// @req REQ-ING-RNG-001
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-HDR-001
 pub fn declared_key(ctx: &ClassCtx, def: &KeyDef, errors: &mut Errors) -> Key {
     check_index(ctx, &def.id, def.key_index, errors);
     let mut key = ctx.base(
@@ -264,11 +227,6 @@ pub fn declared_key(ctx: &ClassCtx, def: &KeyDef, errors: &mut Errors) -> Key {
 }
 
 /// Copy the declared attributes that need no resolution onto `key`.
-///
-/// v2: the error group and bit.
-/// @version 2
-/// @req REQ-ING-ERR-001
-/// @req REQ-ING-TIV-003
 fn copy_attributes(key: &mut Key, def: &KeyDef) {
     key.persist = def.persistence.unwrap_or(key.persist);
     key.deferred_ms = def.deferred_ms.unwrap_or(key.deferred_ms);
@@ -287,9 +245,6 @@ fn copy_attributes(key: &mut Key, def: &KeyDef) {
 type CommandPart = (String, u16, KeyType, CmdPart, u32);
 
 /// The ids of a command type's command, result and dedupe keys, within its class.
-///
-/// @version 1
-/// @req REQ-ING-TIV-005
 pub fn command_key_names(def: &CommandDef) -> [String; 3] {
     [
         def.id.clone(),
@@ -299,10 +254,6 @@ pub fn command_key_names(def: &CommandDef) -> [String; 3] {
 }
 
 /// The command, result and dedupe keys a command type declares.
-///
-/// v2: key names from command_key_names.
-/// @version 2
-/// @req REQ-ING-TIV-005
 fn command_parts(def: &CommandDef) -> [CommandPart; 3] {
     let [cmd, result, dedupe] = command_key_names(def);
     let cmd_ty = match def.payload {
@@ -335,11 +286,6 @@ fn command_parts(def: &CommandDef) -> [CommandPart; 3] {
 }
 
 /// The three keys of one command type.
-///
-/// v2: the command's write rate and burst, resolved once, on all three keys.
-/// @version 2
-/// @req REQ-ING-TIV-005
-/// @req REQ-ING-TIV-019
 pub fn command_keys(ctx: &ClassCtx, def: &CommandDef, errors: &mut Errors) -> [Key; 3] {
     let introduced = version(ctx, &def.introduced_in, errors);
     let rate = rate_of(
@@ -369,9 +315,6 @@ pub fn command_keys(ctx: &ClassCtx, def: &CommandDef, errors: &mut Errors) -> [K
 
 /// The namespace enum a command type names as its outcomes, resolved for the variant; an
 /// undefined one is recorded against the command's path.
-///
-/// @version 1
-/// @req REQ-ING-TIV-018
 pub fn command_outcome(
     ctx: &ClassCtx,
     def: &CommandDef,
@@ -384,9 +327,6 @@ pub fn command_outcome(
 }
 
 /// Parse an `introduced_in`, recording an error (and using 0.0) when it is malformed.
-///
-/// @version 1
-/// @req REQ-ING-TIV-002
 fn version(ctx: &ClassCtx, text: &str, errors: &mut Errors) -> Version {
     Version::parse(text).unwrap_or_else(|e| {
         errors.push(format!(
@@ -398,9 +338,6 @@ fn version(ctx: &ClassCtx, text: &str, errors: &mut Errors) -> Version {
 }
 
 /// Index of well-known role `name`, recording an error for an unknown one.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 fn role(path: &str, name: &str, errors: &mut Errors) -> Option<usize> {
     let index = wk_index(name);
     if index.is_none() {
@@ -410,11 +347,6 @@ fn role(path: &str, name: &str, errors: &mut Errors) -> Option<usize> {
 }
 
 /// The namespace enum `name`, resolved for the variant, recording an error for an undefined one.
-///
-/// v2: the resolved (variant) enum, with wire strings.
-/// @version 2
-/// @req REQ-ING-TIV-003
-/// @req REQ-ING-TIV-016
 fn enum_of(ctx: &ClassCtx, path: &str, name: &str, errors: &mut Errors) -> Option<ResolvedEnum> {
     let values = ctx.enums.get(name).cloned();
     if values.is_none() {
@@ -424,9 +356,6 @@ fn enum_of(ctx: &ClassCtx, path: &str, name: &str, errors: &mut Errors) -> Optio
 }
 
 /// Apply `max_size` to a string, binary or struct key (required there, refused on scalars).
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 fn size_key(key: &mut Key, max_size: Option<u32>, errors: &mut Errors) {
     match (key.ty.scalar_size(), max_size) {
         (None, Some(size)) if size > 0 => key.max_size = size,
@@ -441,21 +370,12 @@ fn size_key(key: &mut Key, max_size: Option<u32>, errors: &mut Errors) {
 }
 
 /// Apply a declared key's `max_size`, then the struct value header laid out within it.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
-/// @req REQ-ING-HDR-001
 fn layout_key(key: &mut Key, def: &KeyDef, errors: &mut Errors) {
     size_key(key, def.max_size, errors);
     key.header = header::resolve(key, def.header.as_deref(), errors);
 }
 
 /// Apply a declared key's write rate and its burst.
-///
-/// v2: the rate and burst from rate_of (a burst without a rate is refused).
-/// @version 2
-/// @req REQ-ING-TIV-007
-/// @req REQ-ING-TIV-019
 fn rate_key(
     key: &mut Key,
     rate: Option<&str>,
@@ -470,11 +390,6 @@ fn rate_key(
 /// write rate, the declared burst or else `default` with one. A burst without a rate, a declared
 /// burst of 0 (it would switch the store's rate limit off), and a malformed rate are recorded
 /// against `path` and give (0, 0).
-///
-/// v2: a declared burst of 0 is refused.
-/// @version 2
-/// @req REQ-ING-TIV-007
-/// @req REQ-ING-TIV-019
 fn rate_of(
     path: &str,
     rate: Option<&str>,
@@ -504,9 +419,6 @@ fn rate_of(
 }
 
 /// Encode the key's default for the variant (`defaults.<variant>`, else `default`).
-///
-/// @version 1
-/// @req REQ-ING-TIV-004
 fn default_key(key: &mut Key, variant: Option<&str>, def: &KeyDef, errors: &mut Errors) {
     let chosen = variant
         .and_then(|v| def.defaults.get(v))

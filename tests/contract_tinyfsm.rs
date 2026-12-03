@@ -14,25 +14,21 @@ use std::path::Path;
 const MODELS: [(&str, &str); 3] = [("v1_0", "sku_a"), ("v1_1", "sku_a"), ("v2_0", "sku_b")];
 
 /// @brief Generate `version` for `variant` into `out` with `--emit-tinyfsm`.
-/// @version 1
 fn generate_events(version: &str, variant: &str, out: &Path) {
     generate_ok(version, out, &["--variant", variant, "--emit-tinyfsm"]);
 }
 
 /// @brief The C identifier part of a dotted name (a principal's file and alias suffix).
-/// @version 1
 fn ident(name: &str) -> String {
     name.replace('.', "_")
 }
 
 /// @brief The event struct a key path is named after.
-/// @version 1
 fn event_of(path: &str) -> String {
     format!("FSM_EVENT_{}", ident(path).to_uppercase())
 }
 
 /// @brief Principal names in contract.json order.
-/// @version 1
 fn principals(gen: &Path) -> Vec<String> {
     contract_json(gen)["principals"]
         .as_array()
@@ -44,7 +40,6 @@ fn principals(gen: &Path) -> Vec<String> {
 
 /// @brief (key ID, event struct) of every key principal `name` may read, by contract.json, in
 /// key ID order.
-/// @version 1
 fn readable(gen: &Path, name: &str) -> Vec<(u32, String)> {
     let json = contract_json(gen);
     let rights = &json["rights"][name];
@@ -61,14 +56,12 @@ fn readable(gen: &Path, name: &str) -> Vec<(u32, String)> {
 }
 
 /// @brief The text of principal `name`'s list header in `gen`.
-/// @version 1
 fn list_text(gen: &Path, name: &str) -> String {
     let file = format!("dm_key_event_list_{}.hpp", ident(name));
     fs::read_to_string(gen.join("tinyfsm").join(file)).unwrap()
 }
 
 /// @brief `(key ID, event struct)` of the `KE<...>` rows of a list header, in order.
-/// @version 1
 fn list_rows(hpp: &str) -> Vec<(u32, String)> {
     hpp.lines()
         .filter_map(|l| l.trim().strip_prefix("KE<"))
@@ -82,7 +75,6 @@ fn list_rows(hpp: &str) -> Vec<(u32, String)> {
 }
 
 /// @brief Event struct names, in order, from a `dm_key_events.hpp`.
-/// @version 1
 fn event_structs(hpp: &str) -> Vec<String> {
     hpp.lines()
         .filter_map(|l| l.strip_prefix("struct "))
@@ -119,14 +111,12 @@ const MCU_RW: &str = "{ key = \"drive.state.speed\", access = \"rw\" },\n  { key
 const MCU_W: &str = "{ key = \"drive.state.speed\", access = \"w\" },\n  { key = \"drive.state.velocity\", access = \"w\" },";
 
 /// @brief The list row of the key at `path` in `gen`: its ID and its event struct.
-/// @version 1
 fn row(gen: &Path, path: &str) -> (u32, String) {
     let id = key_json(gen, path)["id"].as_u64().unwrap();
     (u32::try_from(id).unwrap(), event_of(path))
 }
 
 /// @brief mcu's list rows in a generation of the 1.1 model with `edits` applied, under `dir`.
-/// @version 1
 fn mcu_rows(dir: &Path, edits: &[(&str, &str, &str)]) -> Vec<(u32, String)> {
     let model = dir.join("model");
     edited_copy("v1_1", &model, edits);
@@ -200,7 +190,6 @@ fn the_files_carry_the_ingot_version_and_commit() {
 const TINYFSM_STUB: &str = "#pragma once\nnamespace tinyfsm { struct Event { }; }\n";
 
 /// @brief The C++ source asserting principal `name`'s list instantiates with `rows`.
-/// @version 1
 fn list_check(name: &str, rows: &[(u32, String)]) -> String {
     let p = ident(name);
     let ids: Vec<String> = rows.iter().map(|(id, _)| format!("{id}U")).collect();
@@ -230,7 +219,6 @@ template<class... KE> struct KeyList {\n\
 
 /// @brief Compile `file` as strict C++20 with the tinyfsm stand-in in `stub` and the event
 /// headers of `gen` on the include path.
-/// @version 1
 fn compile_lists(stub: &Path, gen: &Path, file: &Path) {
     let includes = [
         format!("-I{}", stub.display()),

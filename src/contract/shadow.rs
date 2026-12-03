@@ -38,10 +38,6 @@ pub struct Shadow {
 
 /// The rows of `declared` that exist on `variant` (`only` gives a row's variants), and every
 /// (row, variant) they name (`name` names a row).
-///
-/// @version 1
-/// @req REQ-ING-SHD-004
-/// @req REQ-ING-TOP-003
 fn of_variant<T>(
     declared: Vec<T>,
     variant: Option<&str>,
@@ -67,22 +63,6 @@ fn of_variant<T>(
 
 /// The rows `contract.toml` declares, taken out of it (echo paths and payload members of
 /// `variant` only), and the namespace files' command rows that exist on `variant`.
-///
-/// v2: topics and command rows.
-/// v3: echo paths limited to variants.
-/// v4: topic payload members.
-/// v5: the rejected-settings list.
-/// v6: the rejected-settings list on its variants only.
-/// v7: topics on their variants only; the variant-limited rows through `limited_rows`.
-/// v8: the declared placeholders.
-/// @version 8
-/// @req REQ-ING-TOP-007
-/// @req REQ-ING-SHD-002
-/// @req REQ-ING-CMD-001
-/// @req REQ-ING-TOP-001
-/// @req REQ-ING-TOP-003
-/// @req REQ-ING-SHD-011
-/// @req REQ-ING-TOP-005
 pub fn rows(
     file: &mut ContractFile,
     namespaces: &[NamespaceFile],
@@ -108,10 +88,6 @@ pub fn rows(
 /// The rows that may be limited to variants (echo paths, payload members, topics and the
 /// rejected-settings list), taken out of `file` into `s` for `on`, with every (row, variant)
 /// they name.
-///
-/// @version 1
-/// @req REQ-ING-SHD-004
-/// @req REQ-ING-TOP-005
 fn limited_rows(s: &mut Shadow, file: &mut ContractFile, on: OnVariant) {
     let uses = &mut s.variant_uses;
     s.echo = on.take(std::mem::take(&mut file.shadow_echo), uses, |e| {
@@ -143,10 +119,6 @@ struct OnVariant<'a> {
 impl OnVariant<'_> {
     /// The rows of `declared` that exist on the variant, recording into `uses` every (row,
     /// variant) they name; `about` gives a row's name and its variants.
-    ///
-    /// @version 1
-    /// @req REQ-ING-SHD-004
-    /// @req REQ-ING-TOP-005
     fn take<T>(
         &self,
         declared: Vec<T>,
@@ -161,11 +133,6 @@ impl OnVariant<'_> {
 
 /// Whether the model maps anything to the shadow (a command row needs a topic, so the topics
 /// stand for the command rows).
-///
-/// v2: topics.
-/// @version 2
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-TOP-001
 pub fn declared(tables: &Tables) -> bool {
     let s = &tables.shadow;
     let rows = s.apply_groups.len() + s.echo.len() + s.constants.len() + s.topics.len();
@@ -173,18 +140,6 @@ pub fn declared(tables: &Tables) -> bool {
 }
 
 /// The mapping's rows and worst-case sizes, `None` when the model maps nothing.
-///
-/// v2: topics and command rows.
-/// v3: topic payload members.
-/// v4: the rejected-settings list, only when declared.
-/// v5: the declared placeholders, only when there are any.
-/// @version 5
-/// @req REQ-ING-TOP-007
-/// @req REQ-ING-SHD-002
-/// @req REQ-ING-SIZ-001
-/// @req REQ-ING-CMD-001
-/// @req REQ-ING-TOP-003
-/// @req REQ-ING-SHD-011
 pub fn json(tables: &Tables) -> Option<Value> {
     if !declared(tables) {
         return None;
@@ -210,19 +165,6 @@ pub fn json(tables: &Tables) -> Option<Value> {
 ///
 /// The path trees and the size are checked per variant: in the all-variants view rows of
 /// disjoint variants may share a path, and each variant's own pass checks its documents.
-///
-/// v2: topics and command rows.
-/// v3: the delta's path conflicts, each once beside the full document's.
-/// v4: trees and size only per variant.
-/// v5: topic payloads, per variant.
-/// @version 5
-/// @req REQ-ING-TOP-003
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-SHD-003
-/// @req REQ-ING-SHD-004
-/// @req REQ-ING-SIZ-001
-/// @req REQ-ING-TOP-001
-/// @req REQ-ING-CMD-001
 pub fn check(tables: &Tables, errors: &mut Errors) {
     refuse_shadow::check(tables, errors);
     topics::check(tables, errors);
@@ -234,10 +176,6 @@ pub fn check(tables: &Tables, errors: &mut Errors) {
 }
 
 /// Path conflicts of the trees and the full document's size.
-///
-/// @version 1
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-SIZ-001
 fn tree_rules(tables: &Tables, errors: &mut Errors) {
     let t = trees(tables);
     let full = t.reported.bytes();

@@ -5,11 +5,6 @@ use super::schema::KeyType;
 
 /// Encode `value` as a default of a key of type `ty` (little-endian scalars, one-byte bool,
 /// IEEE-754 float32, string and binary bytes); `enum_values`, when given, must contain it.
-///
-/// v2: the enum is the variant-resolved enum.
-/// @version 2
-/// @req REQ-ING-TIV-004
-/// @req REQ-ING-TIV-010
 pub fn encode_default(
     ty: KeyType,
     value: &toml::Value,
@@ -34,9 +29,6 @@ pub fn encode_default(
 }
 
 /// One byte, 0 or 1, from a TOML boolean.
-///
-/// @version 1
-/// @req REQ-ING-TIV-004
 fn encode_bool(value: &toml::Value) -> Result<Vec<u8>, String> {
     value
         .as_bool()
@@ -45,10 +37,6 @@ fn encode_bool(value: &toml::Value) -> Result<Vec<u8>, String> {
 }
 
 /// IEEE-754 binary32 little-endian from a TOML float or integer that is finite as float32.
-///
-/// v2: one finiteness check: a non-finite f64 is non-finite as f32 too.
-/// @version 2
-/// @req REQ-ING-TIV-004
 fn encode_float(value: &toml::Value) -> Result<Vec<u8>, String> {
     let number = value
         .as_float()
@@ -60,9 +48,6 @@ fn encode_float(value: &toml::Value) -> Result<Vec<u8>, String> {
 }
 
 /// The string's UTF-8 bytes, without a terminator.
-///
-/// @version 1
-/// @req REQ-ING-TIV-004
 fn encode_string(value: &toml::Value) -> Result<Vec<u8>, String> {
     value
         .as_str()
@@ -71,9 +56,6 @@ fn encode_string(value: &toml::Value) -> Result<Vec<u8>, String> {
 }
 
 /// Bytes from a TOML array of integers 0..=255.
-///
-/// @version 1
-/// @req REQ-ING-TIV-004
 fn encode_binary(value: &toml::Value) -> Result<Vec<u8>, String> {
     let items = value
         .as_array()
@@ -89,10 +71,6 @@ fn encode_binary(value: &toml::Value) -> Result<Vec<u8>, String> {
 }
 
 /// Little-endian bytes of an in-range integer default.
-///
-/// v2: membership in the variant-resolved enum.
-/// @version 2
-/// @req REQ-ING-TIV-004
 fn encode_int(
     ty: KeyType,
     value: &toml::Value,
@@ -108,10 +86,6 @@ fn encode_int(
 }
 
 /// `(min, max, width in bytes)` of an integer type.
-///
-/// v2: visible to the range checks.
-/// @version 2
-/// @req REQ-ING-TIV-004
 pub(super) fn int_range(ty: KeyType) -> Option<(i64, i64, usize)> {
     match ty {
         KeyType::Uint8 => Some((0, u8::MAX.into(), 1)),
@@ -126,9 +100,6 @@ pub(super) fn int_range(ty: KeyType) -> Option<(i64, i64, usize)> {
 
 /// `n` as the little-endian bytes of `ty`, or `None` when out of range. In range, the low
 /// `width` bytes of the two's-complement `i64` are exactly the type's encoding.
-///
-/// @version 1
-/// @req REQ-ING-TIV-004
 fn int_bytes(ty: KeyType, n: i64) -> Option<Vec<u8>> {
     let (min, max, width) = int_range(ty)?;
     (min..=max)
@@ -137,9 +108,6 @@ fn int_bytes(ty: KeyType, n: i64) -> Option<Vec<u8>> {
 }
 
 /// Writes per day from `"<n>/s"`, `"<n>/min"`, `"<n>/h"` or `"<n>/day"`.
-///
-/// @version 1
-/// @req REQ-ING-TIV-007
 pub fn parse_rate(text: &str) -> Result<u32, String> {
     let bad = || format!("write rate '{text}' is not \"<n>/s|min|h|day\" within u32 per day");
     let (count, unit) = text.split_once('/').ok_or_else(bad)?;

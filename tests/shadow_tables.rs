@@ -9,7 +9,6 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 /// @brief Generate the 1.1 model with `edits` applied for `variant`; returns the output dir.
-/// @version 1
 fn generated(dir: &Path, tag: &str, variant: &str, edits: &[(&str, &str, &str)]) -> PathBuf {
     let case = dir.join(tag);
     edited_copy("v1_1", &case, edits);
@@ -20,7 +19,6 @@ fn generated(dir: &Path, tag: &str, variant: &str, edits: &[(&str, &str, &str)])
 }
 
 /// @brief The initialiser rows of table `name` in dsh_tables.c.
-/// @version 1
 fn table(gen: &Path, name: &str) -> Vec<String> {
     let c = fs::read_to_string(gen.join("dsh_tables.c")).unwrap();
     let start = c
@@ -34,7 +32,6 @@ fn table(gen: &Path, name: &str) -> Vec<String> {
 }
 
 /// @brief The one row of `rows` containing `needle`.
-/// @version 1
 fn row(rows: &[String], needle: &str) -> String {
     let found: Vec<&String> = rows.iter().filter(|r| r.contains(needle)).collect();
     assert_eq!(found.len(), 1, "one row with {needle} in {rows:#?}");
@@ -42,7 +39,6 @@ fn row(rows: &[String], needle: &str) -> String {
 }
 
 /// @brief The bytes a row's `.value = { off, len }` names in dsh_value_blob.
-/// @version 1
 fn value(gen: &Path, row: &str) -> Vec<u8> {
     let blob: Vec<u8> = table(gen, "dsh_value_blob")
         .join(", ")
@@ -58,7 +54,6 @@ fn value(gen: &Path, row: &str) -> Vec<u8> {
 }
 
 /// @brief The value of `#define name` in dsh_tables.h.
-/// @version 1
 fn define(gen: &Path, name: &str) -> String {
     let h = fs::read_to_string(gen.join("dsh_tables.h")).unwrap();
     let line = h
@@ -292,7 +287,6 @@ fn echo_rows_are_sorted_with_the_key_commands_apply() {
 }
 
 /// @brief The path of every row of dsh_reported, in order.
-/// @version 1
 fn reported_paths(gen: &Path) -> Vec<String> {
     table(gen, "dsh_reported")
         .iter()
@@ -544,7 +538,6 @@ fn error_groups_carry_their_variant_base_reserved_bits_and_sorted_bits() {
 }
 
 /// @brief A `.name = <n>u` field of a row, as a number.
-/// @version 1
 fn field(row: &str, name: &str) -> usize {
     let at = &row[row
         .find(&format!(".{name} = "))
@@ -555,7 +548,6 @@ fn field(row: &str, name: &str) -> usize {
 }
 
 /// @brief The steps of a dsh_commands row, each with its argument rows.
-/// @version 1
 fn steps(gen: &Path, command: &str) -> Vec<(String, Vec<String>)> {
     let (all, args) = (table(gen, "dsh_steps"), table(gen, "dsh_args"));
     let first = field(command, "steps_first");
@@ -780,7 +772,6 @@ fn a_pub_topic_declares_the_vars_its_publisher_fills() {
 }
 
 /// @brief Whether the tables and contract.json in `gen` both have topic `id`.
-/// @version 1
 fn has_topic(gen: &Path, id: &str) -> bool {
     let in_table = table(gen, "dtp_topics")
         .iter()
@@ -1025,7 +1016,6 @@ fn a_verb_without_its_argument_answers_success_and_does_nothing() {
 
 /// @brief The 1.1 model whose factory reset row also enables the trace and edits the map,
 /// generated for sku_a into `dir`.
-/// @version 1
 fn also_model(dir: &Path) -> PathBuf {
     let internal =
         "internal = \"a signed envelope a diagnostic tool delivers, not a shadow request\"";
@@ -1177,7 +1167,6 @@ fn a_topic_payload_is_built_from_keys_and_constants() {
 
 /// @brief Remove the text of `file` from `start` up to (not including) the next `end`, or to the
 /// end of the file; the removed text must occur once.
-/// @version 1
 fn cut(file: &Path, start: &str, end: Option<&str>) {
     let text = fs::read_to_string(file).unwrap();
     let from = text.find(start).unwrap_or_else(|| panic!("{start}"));
@@ -1189,7 +1178,6 @@ fn cut(file: &Path, start: &str, end: Option<&str>) {
 
 /// @brief A copy of the 1.1 model under `case` without desired, echo, coupled-write or command
 /// rows: no echo paths, no settings key at a desired path, no shadow commands.
-/// @version 1
 fn bare_binder_copy(case: &Path) {
     edited_copy("v1_1", case, &[]);
     let drive = case.join("ns/drive.toml");

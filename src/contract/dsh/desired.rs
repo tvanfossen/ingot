@@ -10,11 +10,6 @@ use super::{id, index16, text, ty, Pools};
 
 /// The `DSH_FORM_*` of key `key` at path `f`, and the enum the form reads (a bool at an integer
 /// path is a reported 0 or 1; the refusals keep it off desired paths).
-///
-/// v2: a bool at an integer path.
-/// @version 2
-/// @req REQ-ING-DSH-001
-/// @req REQ-ING-SHD-010
 pub fn form(key: &Key, f: &PathForm, pools: &mut Pools) -> (&'static str, Option<u16>) {
     let index = match (&key.enum_name, &key.enum_values) {
         (Some(n), Some(e)) => Some(pools.enums.index(n, e)),
@@ -30,9 +25,6 @@ pub fn form(key: &Key, f: &PathForm, pools: &mut Pools) -> (&'static str, Option
 }
 
 /// `DSH_IN_*` and the code of an unknown inbound string, on a wire-string path.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 fn inbound_rule(key: &Key, form: &str) -> (&'static str, i64) {
     let rule = key
         .wire
@@ -54,9 +46,6 @@ fn inbound_rule(key: &Key, form: &str) -> (&'static str, i64) {
 }
 
 /// `.min`, `.max`, `.step` and `.unset` of the key, and its `DSH_DF_*` flags.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 fn limits(key: &Key) -> (String, String) {
     let (min, max, step) = key.range.map_or((0, 0, 0), |r| (r.min, r.max, r.step));
     let mut set = Vec::new();
@@ -75,9 +64,6 @@ fn limits(key: &Key) -> (String, String) {
 }
 
 /// `.allowed_first` and `.allowed_count` of the key's discrete set, appended to the pool.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 fn allowed(key: &Key, pools: &mut Pools) -> String {
     let set = key.allowed.as_deref().unwrap_or_default();
     let first = pools.allowed.len();
@@ -86,9 +72,6 @@ fn allowed(key: &Key, pools: &mut Pools) -> String {
 }
 
 /// `.implies_first` and `.implies_count` of the key's coupled writes, appended to the pool.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 fn implies(tables: &Tables, key: &Key, pools: &mut Pools) -> String {
     let first = pools.implies.len();
     for imp in &key.wire.implies {
@@ -108,9 +91,6 @@ fn implies(tables: &Tables, key: &Key, pools: &mut Pools) -> String {
 }
 
 /// The apply group's index, or `DSH_NONE_U8`.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 fn group(tables: &Tables, key: &Key) -> String {
     let groups = &tables.shadow.apply_groups;
     key.wire
@@ -121,9 +101,6 @@ fn group(tables: &Tables, key: &Key) -> String {
 }
 
 /// One `dsh_desired` row of SETTINGS key `key` at `f`.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 fn row(tables: &Tables, key: &Key, f: &PathForm, pools: &mut Pools) -> String {
     let (form, enum_index) = form(key, f, pools);
     let (rule, code) = inbound_rule(key, form);
@@ -148,10 +125,6 @@ fn row(tables: &Tables, key: &Key, f: &PathForm, pools: &mut Pools) -> String {
 }
 
 /// Every desired path form of every SETTINGS key, in key order: one `dsh_desired` row each.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
-/// @req REQ-ING-DSH-006
 pub fn forms(tables: &Tables) -> impl Iterator<Item = (&Key, &PathForm)> {
     tables
         .keys
@@ -161,10 +134,6 @@ pub fn forms(tables: &Tables) -> impl Iterator<Item = (&Key, &PathForm)> {
 }
 
 /// Every desired path of every SETTINGS key, sorted by path.
-///
-/// v2: the forms from `forms`, shared with the consumer bounds.
-/// @version 2
-/// @req REQ-ING-DSH-001
 pub fn rows(tables: &Tables, pools: &mut Pools) -> Vec<String> {
     let mut rows: Vec<(String, String)> = forms(tables)
         .map(|(key, f)| (f.path.clone(), row(tables, key, f, pools)))
@@ -174,9 +143,6 @@ pub fn rows(tables: &Tables, pools: &mut Pools) -> Vec<String> {
 }
 
 /// The `DSH_ECHO_*` of an echo type.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 fn echo_type(t: EchoType) -> &'static str {
     match t {
         EchoType::Bool => "DSH_ECHO_BOOL",
@@ -187,9 +153,6 @@ fn echo_type(t: EchoType) -> &'static str {
 }
 
 /// The echo-only paths sorted by path, in the order `dsh_echo` holds them.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 pub fn echo_order(tables: &Tables) -> Vec<&super::super::schema::Echo> {
     let mut list: Vec<_> = tables.shadow.echo.iter().collect();
     list.sort_by(|a, b| a.path.cmp(&b.path));
@@ -197,9 +160,6 @@ pub fn echo_order(tables: &Tables) -> Vec<&super::super::schema::Echo> {
 }
 
 /// The `dsh_echo` rows: each echo-only path with the key command bodies apply it to.
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 pub fn echo_rows(tables: &Tables) -> Vec<String> {
     echo_order(tables)
         .into_iter()

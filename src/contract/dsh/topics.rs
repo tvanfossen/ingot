@@ -5,9 +5,6 @@ use super::super::schema::{Direction, Envelope, Topic, TopicVar};
 use super::{index16, text, Pools};
 
 /// `.source_field`, `.source_absent` and `.source_enum` of an envelope's source.
-///
-/// @version 1
-/// @req REQ-ING-TOP-002
 fn source(tables: &Tables, env: Option<&Envelope>, pools: &mut Pools) -> String {
     let source = env.and_then(|e| e.source.as_ref());
     let resolved = source.and_then(|s| tables.enums.get(&s.enum_ref).map(|e| (s, e)));
@@ -26,9 +23,6 @@ fn source(tables: &Tables, env: Option<&Envelope>, pools: &mut Pools) -> String 
 }
 
 /// `.id_field`, `.id_absent` and the source fields of an envelope, and its `DTP_F_*` flags.
-///
-/// @version 1
-/// @req REQ-ING-TOP-002
 fn envelope(
     tables: &Tables,
     env: Option<&Envelope>,
@@ -55,10 +49,6 @@ fn envelope(
 }
 
 /// One `dtp_var_t` row: a placeholder's name and longest value.
-///
-/// @version 1
-/// @req REQ-ING-TOP-004
-/// @req REQ-ING-TOP-007
 pub fn var_row(v: &TopicVar) -> String {
     format!(
         "{{ .name = {}, .max_len = {}u }}",
@@ -69,10 +59,6 @@ pub fn var_row(v: &TopicVar) -> String {
 
 /// `.vars_first` and `.vars_count` of topic `t`, its vars appended to the pool in declaration
 /// order.
-///
-/// v2: rows through `var_row`.
-/// @version 2
-/// @req REQ-ING-TOP-004
 fn vars(t: &Topic, pools: &mut Pools) -> String {
     let first = pools.vars.len();
     pools.vars.extend(t.vars.iter().map(var_row));
@@ -80,13 +66,6 @@ fn vars(t: &Topic, pools: &mut Pools) -> String {
 }
 
 /// One `dtp_topics` row; `payload` is its `.payload_first` and `.payload_count`.
-///
-/// v2: its payload slice.
-/// v3: its vars slice.
-/// @version 3
-/// @req REQ-ING-TOP-002
-/// @req REQ-ING-TOP-003
-/// @req REQ-ING-TOP-004
 fn row(tables: &Tables, t: &Topic, payload: &str, pools: &mut Pools) -> String {
     let (fields, mut flags) = envelope(tables, t.envelope.as_ref(), pools);
     if t.settings_in_every_body {
@@ -119,11 +98,6 @@ fn row(tables: &Tables, t: &Topic, payload: &str, pools: &mut Pools) -> String {
 }
 
 /// The topics, in declaration order, with their payload slices (`payloads`, in topic order).
-///
-/// v2: payload slices.
-/// @version 2
-/// @req REQ-ING-TOP-002
-/// @req REQ-ING-TOP-003
 pub fn rows(tables: &Tables, payloads: &[String], pools: &mut Pools) -> Vec<String> {
     tables
         .shadow

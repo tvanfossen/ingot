@@ -12,10 +12,6 @@ use std::process::Command;
 /// @brief Compile the generated tables with the C walker and the value checks, run both, and
 /// cross-check the C digests, model hash, ingot provenance and table interface version against
 /// contract.json.
-/// v3: the ingot version and commit too.
-/// v4: each principal's digests in minor order; the checks moved into helpers.
-/// v5: the table interface version dmt_tables.h and contract.json state is dmt_types.h's.
-/// @version 5
 fn compile_and_walk(gen: &Path) {
     for program in ["check_tables", "check_values"] {
         run_c_check(gen, program);
@@ -35,7 +31,6 @@ fn compile_and_walk(gen: &Path) {
 }
 
 /// @brief dmt_tables.h carries contract.json's model hash, ingot version and ingot commit.
-/// @version 1
 fn check_provenance(h: &str, json: &serde_json::Value) {
     assert!(
         h.contains(&format!("\"{}\"", json["model_hash"].as_str().unwrap())),
@@ -50,7 +45,6 @@ fn check_provenance(h: &str, json: &serde_json::Value) {
 
 /// @brief The table interface version dmt_types.h defines (DMT_TIV_MAJOR.DMT_TIV_MINOR) is the
 /// one dmt_tables.h's header comment and contract.json's tiv state.
-/// @version 1
 fn check_tiv(h: &str, types: &str, json: &serde_json::Value) {
     let define = |name: &str| {
         let prefix = format!("#define {name} ");
@@ -67,7 +61,6 @@ fn check_tiv(h: &str, types: &str, json: &serde_json::Value) {
 
 /// @brief Each principal's dmt_digest row in dmt_tables.c is its contract.json digests, in
 /// minor order.
-/// @version 1
 fn check_digest_rows(c: &str, json: &serde_json::Value) {
     for p in json["principals"].as_array().unwrap() {
         let rows: Vec<String> = p["digests"]
@@ -85,7 +78,6 @@ fn check_digest_rows(c: &str, json: &serde_json::Value) {
 }
 
 /// @brief The C initialiser the tables use for the bytes of a lower-case hex string.
-/// @version 1
 fn c_bytes(hex: &str) -> String {
     let bytes: Vec<String> = (0..hex.len())
         .step_by(2)
@@ -95,7 +87,6 @@ fn c_bytes(hex: &str) -> String {
 }
 
 /// @brief Build `tests/fixtures/dmt/<program>.c` with the generated tables in `gen`, and run it.
-/// @version 1
 fn run_c_check(gen: &Path, program: &str) {
     let check = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/fixtures/dmt")
@@ -285,7 +276,6 @@ fn the_last_key_grant_wins_and_none_removes() {
 }
 
 /// @brief A sender may read a principal-owned command's result: only write on it is the owner's.
-/// @version 1
 #[test]
 fn a_sender_may_read_the_owner_s_result() {
     let dir = unique_dir("result-reader");
@@ -450,7 +440,6 @@ fn digests_match_the_independent_oracle() {
 }
 
 /// @brief One model-hash input entry: `path 0x00 u64le(len) bytes` of `dir/rel`.
-/// @version 1
 fn hash_entry(dir: &Path, rel: &str) -> Vec<u8> {
     let bytes = fs::read(dir.join(rel)).unwrap();
     let mut entry = rel.as_bytes().to_vec();
@@ -462,7 +451,6 @@ fn hash_entry(dir: &Path, rel: &str) -> Vec<u8> {
 
 /// @brief Independent model hash: SHA-256 over `path 0x00 u64le(len) bytes` for each input in
 /// byte order of its path relative to `dir`, then `0x00 variant`.
-/// @version 1
 fn oracle_model_hash(dir: &Path, rel_paths: &[&str], variant: &str) -> String {
     use sha2::{Digest, Sha256};
     let mut sorted = rel_paths.to_vec();
@@ -520,7 +508,6 @@ const CAPS_2001: &str =
 const INPROC: &str = "# -- an in-process consumer (compile-time role 10) ---------------------------------------------\n[[principals]]\nname = \"inproc\"\nuid = 10\nkind = \"inproc\"\nlatency_budget_ms = 50\nresync_k = 3\nresync_t_ms = 60000\nstaging_bound_bytes = 8192\nintroduced_in = \"1.0\"\ngrants = [\n  { namespace = \"drive\", class = \"settings\", access = \"r\" },\n  { namespace = \"drive\", class = \"state\", access = \"r\" },\n  { key = \"drive.settings.mode\", access = \"rw\" },   # an in-process role writes a key\n  { key = \"drive.command.drive\", access = \"w\" },    # and submits a command\n]\n\n";
 
 /// @brief Remove `block` from `file` and append it at the end.
-/// @version 1
 fn move_to_end(file: &Path, block: &str) {
     edit(file, block, "");
     fs::write(file, fs::read_to_string(file).unwrap() + "\n" + block).unwrap();

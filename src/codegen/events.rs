@@ -29,9 +29,6 @@ pub(crate) struct EventGroup {
 /// Group consecutive event keys by their upper-cased (namespace, class), in the order given
 /// (taken out of collect_event_keys, so contract mode groups its keys the same way).
 ///
-/// @version 1
-/// @req REQ-ING-EVT-001
-/// @req REQ-ING-EVT-004
 /// @return one group per run of keys sharing a namespace and class
 pub(crate) fn groups(keys: &[EventKey]) -> Vec<EventGroup> {
     let mut groups: Vec<EventGroup> = Vec::new();
@@ -71,8 +68,6 @@ pub(crate) struct EventListNames {
 impl EventListNames {
     /// Model mode's names: `dm_event_list` and `dm_event_count` over the model's event keys.
     ///
-    /// @version 1
-    /// @req REQ-ING-EVT-003
     /// @return the names model mode's `dm_key_event_list.hpp` has always declared
     pub(crate) fn model() -> Self {
         EventListNames {
@@ -88,8 +83,6 @@ impl EventListNames {
     /// Contract mode's names for principal `principal` (`ident`: its C identifier part):
     /// `dm_event_list_<ident>` and `dm_event_count_<ident>` over the keys it may read.
     ///
-    /// @version 1
-    /// @req REQ-ING-EVT-004
     /// @return the names of that principal's list header
     pub(crate) fn principal(principal: &str, ident: &str) -> Self {
         EventListNames {
@@ -110,7 +103,6 @@ mod tests {
     use super::*;
 
     /// @brief An event key of `ns`.`class` with struct `ev`.
-    /// @version 1
     fn key(ns: &str, class: &str, ev: &str) -> EventKey {
         EventKey {
             define_name: format!("DM_KEY_{ev}"),

@@ -16,9 +16,6 @@ use std::path::Path;
 use tera::{Context, Tera};
 
 /// Write generated text to `path`, normalised to end in exactly one newline.
-///
-/// @version 1
-/// @req REQ-ING-GEN-001
 pub(crate) fn write_generated(path: impl AsRef<Path>, content: String) -> std::io::Result<()> {
     let normalized = format!("{}\n", content.trim_end_matches('\n'));
     std::fs::write(path, normalized)
@@ -43,12 +40,6 @@ pub struct CodegenOptions {
 }
 
 /// Join values as `a, b, c`, the element list of a generated C or Rust array initialiser.
-///
-/// @version 1
-/// @req REQ-ING-GEN-004
-/// @req REQ-ING-GEN-005
-/// @req REQ-ING-GEN-006
-/// @req REQ-ING-RST-002
 pub(crate) fn join_list<T: std::fmt::Display>(values: &[T]) -> String {
     values
         .iter()
@@ -88,8 +79,6 @@ struct DmIntTypeInfo {
 }
 
 /// Map integer storage suffix to API dispatch info.
-/// @version 1
-/// @req REQ-ING-GEN-011
 fn int_type_info(suffix: &str) -> DmIntTypeInfo {
     let (type_enum, c_type, val_field, wrapper) = match suffix {
         "UINT8" => ("DM_KEY_TYPE_UINT8", "uint8_t", "u8val", "UInt8"),
@@ -112,8 +101,6 @@ fn int_type_info(suffix: &str) -> DmIntTypeInfo {
 
 /// Render each named template with `ctx` into a same-named file in `output_dir`.
 ///
-/// @version 1
-/// @req REQ-ING-GEN-001
 /// @return Ok once every file is written, else the first render or write error
 fn render_files(
     tera: &Tera,
@@ -129,10 +116,6 @@ fn render_files(
 
 /// A context holding only the generator version, shared by every template.
 ///
-/// v2: crate-visible, so contract mode's event headers render from it too.
-/// @version 2
-/// @req REQ-ING-GEN-001
-/// @req REQ-ING-EVT-004
 /// @return a Tera context with `version` set
 pub(crate) fn version_context(version: &str) -> Context {
     let mut ctx = Context::new();
@@ -141,12 +124,6 @@ pub(crate) fn version_context(version: &str) -> Context {
 }
 
 /// Generate all C code from a parsed data model.
-///
-/// v2: the Unity test collectors no longer take the namespace ID they did not use.
-/// v3: neither does the helper collector.
-/// v4: renders with the templates the caller loaded (embedded unless --templates).
-/// @version 4
-/// @req REQ-ING-GEN-001
 pub fn generate(
     model: &DataModel,
     ns_id: u16,
@@ -376,8 +353,6 @@ pub fn generate(
 
 /// Render the Unity test file and its CMakeLists.txt.
 ///
-/// @version 1
-/// @req REQ-ING-GEN-009
 /// @return Ok once both files are written, else the first render or write error
 fn render_unity_tests(
     tera: &Tera,
@@ -413,8 +388,6 @@ fn render_unity_tests(
 /// `--emit-tinyfsm`, plus the DM-compat `dm_key_events.h/.c` alias when
 /// `--dm-compat` is also set and there is a dispatch table to forward to.
 ///
-/// @version 1
-/// @req REQ-ING-EVT-001
 /// @return Ok once the selected files are written, else the first render or write error
 fn generate_event_artifacts(
     tera: &Tera,
@@ -452,11 +425,6 @@ const EVENT_KEY_TEMPLATES: [&str; 4] = [
 ];
 
 /// Render the template `name` and write the result to `output_dir/name`.
-///
-/// v2: crate-visible, so the table-interface outputs render through it too.
-/// @version 2
-/// @req REQ-ING-GEN-001
-/// @req REQ-ING-TIV-001
 pub(crate) fn render_template(
     tera: &Tera,
     name: &str,
@@ -475,13 +443,6 @@ pub(crate) fn render_template(
 /// event keys gets no C++ artifacts even with the flag on. Returns `true`
 /// when the dispatch table was emitted, so a caller emitting something that
 /// forwards to it knows whether there is anything to forward to.
-///
-/// v2: renders EVENT_KEY_TEMPLATES from one context, with the model's namespace id.
-/// v3: the event list's names come from EventListNames::model, its groups from events::groups.
-/// @version 3
-/// @req REQ-ING-EVT-001
-/// @req REQ-ING-EVT-002
-/// @req REQ-ING-EVT-003
 fn generate_tinyfsm_events(
     tera: &Tera,
     version: &str,
@@ -517,8 +478,6 @@ fn generate_tinyfsm_events(
 /// ingot's own header. `present` flags whether boolean, integer, string, and
 /// persistence storage were generated; each storage alias follows its header.
 ///
-/// @version 1
-/// @req REQ-ING-CMP-001
 /// @return Ok once the aliases are written (none without --dm-compat), else the first error
 fn generate_dm_compat_aliases(
     tera: &Tera,
@@ -555,9 +514,6 @@ fn generate_dm_compat_aliases(
 /// The FSM event struct name mirrors the key #define with the `DM_KEY_`
 /// prefix swapped for `FSM_EVENT_`, matching the DM generator's naming so
 /// ingot is a drop-in replacement.
-/// v2: the grouping moved to events::groups, shared with contract mode.
-/// @version 2
-/// @req REQ-ING-EVT-001
 /// @return one EventKey per event key
 fn collect_event_keys(key_defs: &[KeyDefRenderable]) -> Vec<EventKey> {
     key_defs
@@ -580,8 +536,6 @@ struct NamespaceDefRenderable {
 }
 
 /// Collect unique namespaces from the model (deduplicated, ordered).
-/// @version 1
-/// @req REQ-ING-GEN-003
 fn collect_namespaces(model: &DataModel, fallback_ns_id: u16) -> Vec<NamespaceDefRenderable> {
     let mut seen = std::collections::BTreeMap::new();
     for class in &model.classes {
@@ -606,8 +560,6 @@ fn collect_namespaces(model: &DataModel, fallback_ns_id: u16) -> Vec<NamespaceDe
 }
 
 /// Resolve the namespace name for a class, using per-class override or model-level fallback.
-/// @version 1
-/// @req REQ-ING-KEY-002
 pub(crate) fn resolve_ns_name(class: &crate::model::schema::Class, model: &DataModel) -> String {
     class
         .namespace_name
@@ -617,9 +569,6 @@ pub(crate) fn resolve_ns_name(class: &crate::model::schema::Class, model: &DataM
 }
 
 /// `<NAMESPACE>_<CLASS>_<KEY>` of `key` in `class`; the key's define is `DM_KEY_` + this.
-///
-/// @version 1
-/// @req REQ-ING-GEN-002
 pub(crate) fn key_stem(
     class: &crate::model::schema::Class,
     model: &DataModel,
@@ -632,13 +581,6 @@ pub(crate) fn key_stem(
 pub(crate) type EncodedKeys<'m> = Vec<(u32, &'m KeyDef)>;
 
 /// Every key of the model that `wanted` accepts, with its encoded ID, in declaration order.
-///
-/// v2: IDs from the shared model::key::key_id (positions stamped at parse time).
-/// @version 2
-/// @req REQ-ING-KEY-002
-/// @req REQ-ING-GEN-004
-/// @req REQ-ING-GEN-005
-/// @req REQ-ING-GEN-006
 pub(crate) fn encoded_keys(
     model: &DataModel,
     ns_id: u16,
@@ -654,13 +596,6 @@ pub(crate) fn encoded_keys(
 }
 
 /// Build renderable key definitions from the model.
-///
-/// v2: the key ID comes from the shared encode_key.
-/// v3: the define name comes from the shared key_stem.
-/// v4: the key ID comes from model::key::key_id.
-/// v5: carries the bare `<PATH>` name for the --dm-compat bare-key alias.
-/// @version 5
-/// @req REQ-ING-GEN-002
 fn collect_key_definitions(model: &DataModel, ns_id: u16) -> Vec<KeyDefRenderable> {
     let mut defs = Vec::new();
 
@@ -727,8 +662,6 @@ struct HelperEntry {
 /// segments survive (e.g. `DataModel_Getlocal_config_deviceName`). The
 /// uppercase C surface derives from `id` independently.
 ///
-/// @version 1
-/// @req REQ-ING-CMP-001
 /// @return the `<ns>_<class name>_<key name>` path, spaces as underscores
 fn display_path(model: &DataModel, class: &Class, key: &KeyDef) -> String {
     let class_name = class.name.as_deref().unwrap_or(&class.id).replace(' ', "_");
@@ -737,13 +670,6 @@ fn display_path(model: &DataModel, class: &Class, key: &KeyDef) -> String {
 }
 
 /// Collect helper entries for keys with helpers=true.
-///
-/// v2: an unused KeyEncoding (and the namespace ID it needed) is no longer built.
-/// v3: C type, dm_val_t field and buffer flag come from DataType.
-/// v4: the define and helper names come from the shared key_stem.
-/// v5: carries the display path and the per-key enum type for the --dm-compat aliases.
-/// @version 5
-/// @req REQ-ING-GEN-008
 fn collect_helpers(model: &DataModel) -> Vec<HelperEntry> {
     let mut helpers = Vec::new();
 
@@ -815,8 +741,6 @@ struct EnumTypeRenderable {
 /// Map a key's storage type to the stdint `*_MAX` sentinel used for the
 /// generated enum's `_MAX_STORAGE_VALUE` guard (mirrors the DM emitter).
 ///
-/// @version 1
-/// @req REQ-ING-CMP-001
 /// @return the stdint `*_MAX` macro name
 fn enum_max_macro(data_type: DataType) -> &'static str {
     match data_type {
@@ -833,8 +757,6 @@ fn enum_max_macro(data_type: DataType) -> &'static str {
 
 /// The per-key compat enum typedefs, or none unless `--dm-compat` is set.
 ///
-/// @version 1
-/// @req REQ-ING-CMP-001
 /// @return the typedefs to render into dm_enums.h
 fn compat_enum_types(model: &DataModel, opts: &CodegenOptions) -> Vec<EnumTypeRenderable> {
     if opts.dm_compat {
@@ -846,8 +768,6 @@ fn compat_enum_types(model: &DataModel, opts: &CodegenOptions) -> Vec<EnumTypeRe
 
 /// One key's `<PATH>_<VALUE>` constants, ordered by value then name.
 ///
-/// @version 1
-/// @req REQ-ING-CMP-001
 /// @return the constants in value-then-name order
 fn compat_enum_constants(prefix: &str, enum_def: &EnumDef) -> Vec<EnumConstRenderable> {
     let mut values: Vec<EnumConstRenderable> = enum_def
@@ -869,8 +789,6 @@ fn compat_enum_constants(prefix: &str, enum_def: &EnumDef) -> Vec<EnumConstRende
 /// referenced by two keys yields two distinct typedefs. Constant values are
 /// emitted verbatim from the schema (Data Quality — they are wire-semantic).
 ///
-/// @version 1
-/// @req REQ-ING-CMP-001
 /// @return one typedef per enum-referencing key, in model order
 fn collect_enum_types(model: &DataModel) -> Vec<EnumTypeRenderable> {
     let mut out = Vec::new();
@@ -917,9 +835,6 @@ struct IdentRegistry {
 
 impl IdentRegistry {
     /// Record `ident` from `origin`, or a clash when another element already declared it.
-    ///
-    /// @version 1
-    /// @req REQ-ING-CMP-002
     fn add(&mut self, ident: String, origin: &str) {
         if let Some(first) = self.seen.get(&ident) {
             self.clashes
@@ -930,9 +845,6 @@ impl IdentRegistry {
     }
 
     /// Record every key's `DM_KEY_` define and its bare-key alias.
-    ///
-    /// @version 1
-    /// @req REQ-ING-CMP-002
     fn add_keys(&mut self, key_defs: &[KeyDefRenderable]) {
         for k in key_defs {
             let path = format!("key {}.{}.{}", k.namespace, k.class, k.name);
@@ -942,9 +854,6 @@ impl IdentRegistry {
     }
 
     /// Record every named enum's typedef and members.
-    ///
-    /// @version 1
-    /// @req REQ-ING-CMP-002
     fn add_named_enums(&mut self, model: &DataModel) {
         for e in enums::collect_enums(model) {
             let origin = format!("enum {}", e.type_name);
@@ -956,9 +865,6 @@ impl IdentRegistry {
     }
 
     /// Record every per-key compat typedef, its storage sentinel and its own constants.
-    ///
-    /// @version 1
-    /// @req REQ-ING-CMP-002
     fn add_compat_enums(&mut self, model: &DataModel) {
         for e in collect_enum_types(model) {
             let origin = format!("compat enum {}", e.type_name);
@@ -973,10 +879,6 @@ impl IdentRegistry {
     }
 
     /// Record every helper's upper- and lower-case accessor aliases.
-    ///
-    /// v2: the helpers are collected without the namespace ID.
-    /// @version 2
-    /// @req REQ-ING-CMP-002
     fn add_helpers(&mut self, model: &DataModel) {
         for h in collect_helpers(model) {
             let origin = format!("accessors of {}", h.define_name);
@@ -996,9 +898,6 @@ impl IdentRegistry {
 
 /// Fail when the `--dm-compat` surface would declare one C identifier twice.
 ///
-/// v2: the helper names no longer take the namespace ID.
-/// @version 2
-/// @req REQ-ING-CMP-002
 /// @return Ok when every identifier is unique, else an error listing each clash
 fn check_compat_identifiers(
     model: &DataModel,
@@ -1047,12 +946,6 @@ struct TestKeyEntry {
 }
 
 /// Collect test entries for every key in the model.
-///
-/// v2: defaults come from the shared c_default_literal; an unused KeyEncoding is no longer built.
-/// v3: C type, dm_val_t field and buffer flag come from DataType.
-/// v4: the define name comes from the shared key_stem.
-/// @version 4
-/// @req REQ-ING-GEN-009
 fn collect_test_keys(model: &DataModel) -> Vec<TestKeyEntry> {
     let mut entries = Vec::new();
 
@@ -1080,12 +973,6 @@ fn collect_test_keys(model: &DataModel) -> Vec<TestKeyEntry> {
 }
 
 /// Collect persistence test entries for persistent keys in the model.
-///
-/// v2: defaults come from the shared c_default_literal; an unused KeyEncoding is no longer built.
-/// v3: C type, dm_val_t field and buffer flag come from DataType.
-/// v4: the define name comes from the shared key_stem.
-/// @version 4
-/// @req REQ-ING-GEN-009
 fn collect_persistence_test_entries(model: &DataModel) -> Vec<PersistenceTestEntry> {
     let mut entries = Vec::new();
 
@@ -1119,10 +1006,6 @@ fn collect_persistence_test_entries(model: &DataModel) -> Vec<PersistenceTestEnt
 /// type's zero value when the key has no default.
 ///
 /// Shared by the persistence struct initialiser and the generated Unity tests.
-///
-/// @version 1
-/// @req REQ-ING-GEN-007
-/// @req REQ-ING-GEN-009
 pub(crate) fn c_default_literal(default: &Option<toml::Value>, data_type: DataType) -> String {
     match default {
         Some(toml::Value::Boolean(b)) => if *b { "true" } else { "false" }.to_string(),
@@ -1137,8 +1020,6 @@ pub(crate) fn c_default_literal(default: &Option<toml::Value>, data_type: DataTy
 }
 
 /// Generate a test value that's different from the default.
-/// @version 1
-/// @req REQ-ING-GEN-009
 fn format_test_value(data_type: DataType, default_c: &str) -> String {
     match data_type {
         DataType::Bool => {

@@ -18,9 +18,6 @@ pub struct InternalConstant {
 
 /// The text that selects row `r`, from its innermost selector (the body object's for an object
 /// body): the wire string, else the element, else the field.
-///
-/// @version 1
-/// @req REQ-ING-DSH-008
 fn verb(r: &ShadowCommand) -> &str {
     let s: &Selector = match &r.body {
         Body::Object(o) => &o.selector,
@@ -34,17 +31,11 @@ fn verb(r: &ShadowCommand) -> &str {
 }
 
 /// `DSH_INTERNAL_<VERB>` in upper case, each dot an underscore.
-///
-/// @version 1
-/// @req REQ-ING-DSH-008
 fn name_of(r: &ShadowCommand) -> String {
     format!("DSH_INTERNAL_{}", verb(r).replace('.', "_")).to_uppercase()
 }
 
 /// The rows of the variant that declare an internal_id, with their constant's name and the id.
-///
-/// @version 1
-/// @req REQ-ING-DSH-008
 fn declared(tables: &Tables) -> impl Iterator<Item = (&ShadowCommand, String, u16)> {
     tables
         .shadow
@@ -54,9 +45,6 @@ fn declared(tables: &Tables) -> impl Iterator<Item = (&ShadowCommand, String, u1
 }
 
 /// The constants of the variant in row declaration order, one per name.
-///
-/// @version 1
-/// @req REQ-ING-DSH-008
 pub fn constants(tables: &Tables) -> Vec<InternalConstant> {
     let mut all: Vec<InternalConstant> = Vec::new();
     for (_, name, value) in declared(tables) {
@@ -69,9 +57,6 @@ pub fn constants(tables: &Tables) -> Vec<InternalConstant> {
 
 /// Every constant is a C identifier of at most `NAME_MAX` characters, and no name stands for two
 /// ids on a shared variant.
-///
-/// @version 1
-/// @req REQ-ING-DSH-008
 pub fn check(tables: &Tables, errors: &mut Errors) {
     let rows: Vec<_> = declared(tables).collect();
     for (i, (r, name, id)) in rows.iter().enumerate() {

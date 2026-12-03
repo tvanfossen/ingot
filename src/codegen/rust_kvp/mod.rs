@@ -18,10 +18,6 @@ struct KeyConst {
 /// Generate a single `dm.rs` file exposing the data model as a `no_std`
 /// struct with named accessor methods, backed by the same perfect-hash
 /// static-array storage strategy as the C backend.
-///
-/// v2: renders with the templates the caller loaded (embedded unless --templates).
-/// @version 2
-/// @req REQ-ING-RST-001
 pub fn generate(
     model: &DataModel,
     ns_id: u16,

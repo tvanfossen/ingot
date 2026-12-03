@@ -2,9 +2,6 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 
 /// Serde default for boolean fields that default to true (`helpers`).
-///
-/// @version 1
-/// @req REQ-ING-MOD-001
 fn default_true() -> bool {
     true
 }
@@ -42,9 +39,6 @@ impl DataModel {
     /// Parse one namespace file and stamp every class and key without an explicit index with
     /// its declaration position, so encoded IDs survive key-list filtering. This is the only
     /// place positions are assigned.
-    ///
-    /// @version 1
-    /// @req REQ-ING-KEY-002
     pub fn from_toml(text: &str) -> Result<Self, toml::de::Error> {
         let mut model: Self = toml::from_str(text)?;
         for (i, class) in model.classes.iter_mut().enumerate() {
@@ -171,8 +165,6 @@ impl DataType {
     /// Type code used in the 4-bit key encoding field.
     ///
     /// Ordering matches gen_dm_code: unsigned widths first, then signed.
-    /// @version 1
-    /// @req REQ-ING-MOD-002
     pub fn type_code(self) -> u8 {
         match self {
             DataType::Bool => 0,
@@ -190,9 +182,6 @@ impl DataType {
 
     /// C type of a value as the generated API passes it: the scalar type, or a const
     /// pointer for string and binary.
-    ///
-    /// @version 1
-    /// @req REQ-ING-MOD-002
     pub fn c_value_type(self) -> &'static str {
         match self {
             DataType::String => "const char *",
@@ -203,9 +192,6 @@ impl DataType {
 
     /// C type a value is stored as: the scalar type, or the element type of the
     /// fixed-size buffer for string (`char`) and binary (`uint8_t`).
-    ///
-    /// @version 1
-    /// @req REQ-ING-MOD-002
     pub fn c_storage_type(self) -> &'static str {
         match self {
             DataType::Bool => "bool",
@@ -221,9 +207,6 @@ impl DataType {
 
     /// Field of the generated `dm_val_t` union that carries a scalar of this type;
     /// empty for string and binary, which are passed as buffers.
-    ///
-    /// @version 1
-    /// @req REQ-ING-MOD-002
     pub fn val_field(self) -> &'static str {
         match self {
             DataType::Bool => "bval",
@@ -238,9 +221,6 @@ impl DataType {
     }
 
     /// Whether values of this type are byte buffers (string and binary).
-    ///
-    /// @version 1
-    /// @req REQ-ING-MOD-002
     pub fn is_buffer(self) -> bool {
         matches!(self, DataType::String | DataType::Binary)
     }
@@ -250,8 +230,6 @@ impl DataType {
     /// `String`/`Binary` have no single scalar Rust type (they're generated
     /// as fixed-size `[u8; N]` byte arrays) — this returns a byte-slice
     /// placeholder for those two variants.
-    /// @version 1
-    /// @req REQ-ING-MOD-002
     pub fn rust_type(self) -> &'static str {
         match self {
             DataType::Bool => "bool",

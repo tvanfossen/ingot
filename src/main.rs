@@ -141,10 +141,6 @@ enum Target {
 }
 
 /// Parse the command line, set the log level and run generation, exiting 1 on error.
-///
-/// v2: runs through dispatch, which also handles --table-types.
-/// @version 2
-/// @req REQ-ING-CLI-001
 fn main() {
     let cli = Cli::parse();
 
@@ -170,14 +166,6 @@ fn main() {
 }
 
 /// Load the templates and run the mode the command line selects.
-///
-/// v2: contract mode, which only uses the built-in templates.
-/// v3: model mode searches upstream's template directories before the built-in templates.
-/// @version 3
-/// @req REQ-ING-CLI-001
-/// @req REQ-ING-CLI-002
-/// @req REQ-ING-TIV-001
-/// @req REQ-ING-TIV-009
 fn dispatch(cli: &Cli) -> Result<(), Box<dyn std::error::Error>> {
     if cli.contract.is_some() && cli.templates.is_some() {
         return Err("contract mode uses the built-in templates; drop --templates".into());
@@ -197,9 +185,6 @@ fn dispatch(cli: &Cli) -> Result<(), Box<dyn std::error::Error>> {
 
 /// The C code-generation toggles selected on the command line.
 ///
-/// @version 1
-/// @req REQ-ING-CLI-001
-/// @req REQ-ING-CMP-001
 /// @return the options codegen::generate renders with
 fn codegen_options(cli: &Cli) -> codegen::CodegenOptions {
     codegen::CodegenOptions {
@@ -212,8 +197,6 @@ fn codegen_options(cli: &Cli) -> codegen::CodegenOptions {
 
 /// Accept only a C identifier, since the value is pasted into `#ifndef`.
 ///
-/// @version 1
-/// @req REQ-ING-CMP-003
 /// @return the identifier, or an error naming the rejected value
 fn parse_c_identifier(raw: &str) -> Result<String, String> {
     let mut chars = raw.chars();
@@ -229,8 +212,6 @@ fn parse_c_identifier(raw: &str) -> Result<String, String> {
 
 /// Generate the no_std Rust module, warning about any C-only flags given.
 ///
-/// @version 1
-/// @req REQ-ING-RST-001
 /// @return Ok once the module is written, else the generation error
 fn generate_rust(
     cli: &Cli,
@@ -245,9 +226,6 @@ fn generate_rust(
 }
 
 /// Warn about each C-only flag given with `--target rust`, where it has no effect.
-///
-/// @version 1
-/// @req REQ-ING-RST-001
 fn warn_c_only_flags(cli: &Cli) {
     let flags = [
         (cli.emit_tinyfsm, "--emit-tinyfsm"),
@@ -260,15 +238,6 @@ fn warn_c_only_flags(cli: &Cli) {
 }
 
 /// The contract-mode options the command line gives.
-///
-/// v2: the shadow composer's buffer.
-/// v3: the SDK binding.
-/// v4: --emit-tinyfsm.
-/// @version 4
-/// @req REQ-ING-TIV-002
-/// @req REQ-ING-DSH-005
-/// @req REQ-ING-SDK-004
-/// @req REQ-ING-EVT-004
 fn contract_options<'a>(cli: &'a Cli, contract: &'a std::path::Path) -> contract::Options<'a> {
     contract::Options {
         contract,
@@ -283,12 +252,6 @@ fn contract_options<'a>(cli: &'a Cli, contract: &'a std::path::Path) -> contract
 }
 
 /// Load, filter, validate and generate the model the command line names.
-///
-/// v2: renders with the templates `dispatch` loaded.
-/// v3: positions are stamped when each file is parsed (DataModel::from_toml), not here.
-/// v4: --target rust goes through generate_rust; C generation takes the CodegenOptions.
-/// @version 4
-/// @req REQ-ING-CLI-001
 fn run(cli: &Cli, tera: &tera::Tera) -> Result<(), Box<dyn std::error::Error>> {
     if cli.include_list.is_some() && cli.exclude_list.is_some() {
         return Err("--include-list and --exclude-list are mutually exclusive".into());
@@ -393,8 +356,6 @@ fn run(cli: &Cli, tera: &tera::Tera) -> Result<(), Box<dyn std::error::Error>> {
 /// entry, replace `values` with the variant's values.
 ///
 /// Returns (key_defaults_overridden, enums_overridden).
-/// @version 1
-/// @req REQ-ING-CLI-004
 fn resolve_variant(model: &mut model::DataModel, variant: &str) -> (usize, usize) {
     let mut key_count = 0;
     for class in &mut model.classes {
@@ -421,9 +382,6 @@ fn resolve_variant(model: &mut model::DataModel, variant: &str) -> (usize, usize
 }
 
 /// Print the model's key count per storage type to stdout.
-///
-/// @version 1
-/// @req REQ-ING-CLI-005
 fn print_statistics(model: &model::DataModel) {
     use model::schema::DataType;
 
@@ -472,9 +430,6 @@ fn print_statistics(model: &model::DataModel) {
 }
 
 /// Expand model paths to TOML files; a directory contributes its .toml files in sorted order.
-///
-/// @version 1
-/// @req REQ-ING-CLI-003
 fn expand_to_toml_files(paths: &[PathBuf]) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>> {
     let mut toml_files: Vec<PathBuf> = Vec::new();
     for path in paths {
@@ -502,11 +457,6 @@ fn expand_to_toml_files(paths: &[PathBuf]) -> Result<Vec<PathBuf>, Box<dyn std::
 }
 
 /// Validate several namespace files and merge them into one model, keeping each class's namespace.
-///
-/// v2: the merged meta no longer sets the removed, never-read `doc` field.
-/// v3: each file is parsed (and its positions stamped) by DataModel::from_toml.
-/// @version 3
-/// @req REQ-ING-CLI-003
 fn merge_models(paths: &[PathBuf]) -> Result<model::DataModel, Box<dyn std::error::Error>> {
     let mut merged_classes = Vec::new();
     let mut merged_enums = std::collections::BTreeMap::new();
@@ -566,9 +516,6 @@ fn merge_models(paths: &[PathBuf]) -> Result<model::DataModel, Box<dyn std::erro
 ///
 /// A single file is loaded directly. Multiple paths or directories are
 /// merged into one DataModel with per-class namespace info preserved.
-/// v2: parsed (and positions stamped) by DataModel::from_toml.
-/// @version 2
-/// @req REQ-ING-CLI-003
 fn load_models(paths: &[PathBuf]) -> Result<model::DataModel, Box<dyn std::error::Error>> {
     let toml_files = expand_to_toml_files(paths)?;
 

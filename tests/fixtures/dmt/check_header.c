@@ -20,7 +20,6 @@ static const uint8_t WIRE[15] = {
 
 /**
  * @brief   The test vector, one value per field type.
- * @version 1
  * @return  the header
  */
 static dmt_drive_map_map_data_header_t vector(void)
@@ -38,7 +37,6 @@ static dmt_drive_map_map_data_header_t vector(void)
 
 /**
  * @brief   Whether two headers hold the same values.
- * @version 1
  * @return  1 when equal
  */
 static int same(const dmt_drive_map_map_data_header_t *x, const dmt_drive_map_map_data_header_t *y)
@@ -50,7 +48,6 @@ static int same(const dmt_drive_map_map_data_header_t *x, const dmt_drive_map_ma
 /**
  * @brief   The constants: offsets packed in declaration order, 15 header bytes, the payload
  *          maximum max_size - 15.
- * @version 1
  */
 static void constants(void)
 {
@@ -64,7 +61,6 @@ static void constants(void)
 
 /**
  * @brief   The vector encodes to WIRE (and nothing past it) and WIRE decodes to the vector.
- * @version 1
  */
 static void vector_round_trips(void)
 {
@@ -81,7 +77,6 @@ static void vector_round_trips(void)
 
 /**
  * @brief   The extremes of every signed and unsigned type survive encode and decode.
- * @version 1
  */
 static void extremes_round_trip(void)
 {
@@ -102,7 +97,6 @@ static void extremes_round_trip(void)
 /**
  * @brief   A value shorter than the header, and a bool byte of 2, are refused with the struct
  *          untouched; a value longer than the header decodes its header.
- * @version 1
  */
 static void refusals(void)
 {
@@ -121,7 +115,6 @@ static void refusals(void)
 
 /**
  * @brief   Run every check.
- * @version 1
  * @return  the number of failed checks
  */
 int main(void)

@@ -20,7 +20,6 @@ const STOP_ROW: &str =
     "selector = { field = \"state\", wire = \"stop\" }\ncommand = \"drive.command.drive\"";
 
 /// @brief Generate the edited 1.0 model for `variant` and return the output directory.
-/// @version 1
 fn generated(
     dir: &Path,
     tag: &str,
@@ -36,13 +35,11 @@ fn generated(
 }
 
 /// @brief A parsed generated JSON file.
-/// @version 1
 fn read(gen: &Path, file: &str) -> Value {
     serde_json::from_str(&fs::read_to_string(gen.join(file)).unwrap()).unwrap()
 }
 
 /// @brief The wire rows of command `name` in a keyspace document.
-/// @version 1
 fn wire_rows(doc: &Value, name: &str) -> Vec<Value> {
     doc["commands"]
         .as_array()
@@ -108,7 +105,6 @@ fn a_path_can_exist_on_one_variant() {
 }
 
 /// @brief The edits that add the argument keys and every argument form to the 1.0 model.
-/// @version 1
 fn argument_edits() -> Vec<(&'static str, String, String)> {
     let anchor = "id = \"map_payload\"\nkey_index = 9\ntype = \"string\"\nmax_size = 512\nintroduced_in = \"1.0\"\ndoc = \"Base64 text of a map request, passed through as text.\"";
     let go =
@@ -261,7 +257,6 @@ fn one_key_takes_one_path_with_a_scope_per_variant() {
 const PLAN_ECHO: &str = "path = \"settings.planExists\"         # app metadata: echoed back so the delta clears, no key\ntype = \"bool\"";
 
 /// @brief The edits that echo settings.planExists on sku_a only and apply it to keys on sku_b.
-/// @version 1
 fn echo_edits(only: &str) -> Vec<(&'static str, String, String)> {
     let setting = "[[classes.keys]]\nid = \"plan_exists\"\nkey_index = 4\ntype = \"bool\"\nintroduced_in = \"1.0\"\nwrite_rate = \"1/min\"\nvariants = [\"sku_b\"]\nshadow = \"settings.planExists\"\n\n[[classes.keys]]\nid = \"fan\"\nkey_index = 5";
     let twin = "[[classes.keys]]\nid = \"plan_exists_applied\"\nkey_index = 14\ntype = \"bool\"\nintroduced_in = \"1.0\"\nvariants = [\"sku_b\"]\nshadow = \"settings.planExists\"\napplies = \"drive.settings.plan_exists\"\n\n[[classes]]\nid = \"map\"";
@@ -286,7 +281,6 @@ fn echo_edits(only: &str) -> Vec<(&'static str, String, String)> {
 
 /// @brief Generate the 1.0 model with `echo_edits(only)` for `variant` into `dir/tag`; returns
 /// (success, stderr, output directory).
-/// @version 1
 fn echo_case(dir: &Path, tag: &str, only: &str, variant: &str) -> (bool, String, PathBuf) {
     let owned = echo_edits(only);
     let edits: Vec<(&str, &str, &str)> = owned
@@ -301,7 +295,6 @@ fn echo_case(dir: &Path, tag: &str, only: &str, variant: &str) -> (bool, String,
 }
 
 /// @brief The echo rows of a keyspace document.
-/// @version 1
 fn echo_rows(doc: &Value) -> Vec<Value> {
     doc["shadow"]["echo"].as_array().unwrap().clone()
 }
@@ -379,7 +372,6 @@ fn a_model_without_variants_checks_its_paths_in_its_only_pass() {
 }
 
 /// @brief The all-variants keyspace's shadow sizes of the 1.0 model after `edits`.
-/// @version 1
 fn all_sizes(dir: &Path, tag: &str, edits: &[(&str, &str, &str)]) -> (u64, u64) {
     let doc = read(&generated(dir, tag, "sku_b", edits), "keyspace.json");
     let size = |k: &str| doc["shadow"][k].as_u64().unwrap();
@@ -512,7 +504,6 @@ fn a_payload_member_is_frozen_within_a_major() {
 const TRIM_KEY_BOTH: &str = "telem = \"dock\"\n\n[[classes.keys]]\nid = \"gain_applied\"\nkey_index = 14\ntype = \"float32\"\nintroduced_in = \"1.0\"\nshadow = \"settings.trim\"";
 
 /// @brief Generate the 1.0 model (sku_a) with the trim echo made `echo` and `key` added.
-/// @version 1
 fn trim_case(dir: &Path, tag: &str, echo: &str, key: &str) -> (bool, String) {
     let case = dir.join(tag);
     edited_copy(

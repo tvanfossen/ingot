@@ -22,7 +22,6 @@ static int bad;
 
 /**
  * @brief   Index of key `id` in dmt_keys, or DMT_NUM_KEYS when absent.
- * @version 1
  * @return  the index
  */
 static size_t key_at(uint32_t id)
@@ -35,7 +34,6 @@ static size_t key_at(uint32_t id)
 
 /**
  * @brief   Check every column of key `id`.
- * @version 1
  */
 static void key(uint32_t id, uint32_t max, uint32_t rate, uint32_t burst, uint32_t deferred,
                 uint16_t flags, uint16_t minor, uint8_t type, uint8_t persist, uint8_t role,
@@ -53,7 +51,6 @@ static void key(uint32_t id, uint32_t max, uint32_t rate, uint32_t burst, uint32
 
 /**
  * @brief   Check key `id`'s default bytes (and that it has no alias unless `alias` is set).
- * @version 1
  */
 static void value(uint32_t id, const void *bytes, uint32_t len, uint32_t alias)
 {
@@ -68,7 +65,6 @@ static void value(uint32_t id, const void *bytes, uint32_t len, uint32_t alias)
 
 /**
  * @brief   Rights bits of principal `p` on key `id`.
- * @version 1
  * @return  the DMT_RIGHT_* bits
  */
 static unsigned rights(size_t p, uint32_t id)
@@ -78,8 +74,6 @@ static unsigned rights(size_t p, uint32_t id)
 
 /**
  * @brief   Check one principal row and its declared name.
- *          v2: every principal has a name (sub-consumers, UART and in-process ones too).
- * @version 2
  */
 static void principal(size_t p, uint32_t uid, uint16_t token, uint8_t kind, uint8_t flags,
                       uint32_t hb, uint32_t window, uint32_t latency, const char *name)
@@ -93,7 +87,6 @@ static void principal(size_t p, uint32_t uid, uint16_t token, uint8_t kind, uint
 
 /**
  * @brief   Check one command row.
- * @version 1
  */
 static void command(size_t c, const uint32_t keys[3], uint32_t payload, uint32_t result, uint16_t edits,
                     uint16_t ring, uint16_t owner, uint8_t persist)
@@ -107,13 +100,6 @@ static void command(size_t c, const uint32_t keys[3], uint32_t payload, uint32_t
 
 /**
  * @brief   Values every version of the generic model shares.
- *          v2: the enum key drive.settings.mode (KF_ENUM) and the contract patch.
- *          v3: the keys the shadow mapping of 1.x uses (fan, its twins, tones, docked), the
- *              drive command and its argument keys.
- *          v4: a sub-consumer's, the in-process and the UART principal's names.
- *          v5: drive.map.map_data moved to versioned (2.0 raises its max_size).
- *          v6: drive.command.map_edit's keys at MAP_EDIT_BURST.
- * @version 6
  */
 static void common(void)
 {
@@ -188,10 +174,6 @@ static void common(void)
 /**
  * @brief   Values of one version: 1.0 has the speed key and gain; 1.1 adds velocity (speed is
  *          its alias) and app.ota; 2.0 drops speed, label and gain and adds gain_pct.
- *          v2: drive.map.map_data: 64 KiB in 1.x, 128 KiB in 2.0.
- *          v3: 1.1 adds the four log keys.
- *          v4: and the core stream's switch and counter and the three state keys (nine).
- * @version 4
  */
 static void versioned(void)
 {
@@ -226,7 +208,6 @@ static void versioned(void)
 
 /**
  * @brief   Index of the first principal of `kind`, or DMT_NUM_PRINCIPALS when there is none.
- * @version 1
  * @return  the index
  */
 static size_t principal_of_kind(uint8_t kind)
@@ -242,7 +223,6 @@ static size_t principal_of_kind(uint8_t kind)
  *          the integrator writes a durable key (trip_count), deferred keys at two intervals
  *          (odometer 5000 ms, run_time 60000 ms) and volatile keys of drive.state; the in-process
  *          role writes drive.settings.mode (durable), submits the drive command and reads the rest.
- * @version 1
  */
 static void batches(void)
 {
@@ -261,8 +241,6 @@ static void batches(void)
  * @brief   Check one log stream row against its hand-derived values (flash figures, flush mask
  *          and introduced_in are checked by the caller); `keys` holds the control,
  *          drop-counter and state key IDs.
- *          v2: and the state key.
- * @version 2
  */
 static void log_stream(size_t i, uint32_t ram, const uint32_t keys[3], uint16_t principal,
                        uint8_t backing, uint8_t allowed, uint8_t level_ram, uint8_t level_file,
@@ -283,8 +261,6 @@ static void log_stream(size_t i, uint32_t ram, const uint32_t keys[3], uint16_t 
  *          at boot, a ring allowed), the budgets, and the switch, drop-counter and state keys:
  *          each switch is written from another process (integrator, index 0, writes the core's
  *          and app.cloud's; app, index 1, writes integrator's), each state key by no principal.
- *          v2: the core's stream, the state keys and the switch writers.
- * @version 2
  */
 static void logs(void)
 {
@@ -327,8 +303,6 @@ static void logs(void)
 
 /**
  * @brief   Run every check.
- *          v3: the log streams.
- * @version 3
  * @return  0 when every value matches.
  */
 int main(void)

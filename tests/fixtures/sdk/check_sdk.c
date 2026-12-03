@@ -15,7 +15,6 @@ static uint64_t cs;
 
 /**
  * @brief   Whether the last stored value is exactly `n` bytes `want`.
- * @version 1
  */
 static int stored(const void *want, uint32_t n)
 {
@@ -24,7 +23,6 @@ static int stored(const void *want, uint32_t n)
 
 /**
  * @brief   Whether the call log is `want`, then clear it.
- * @version 1
  */
 static int logged(const char *want)
 {
@@ -35,7 +33,6 @@ static int logged(const char *want)
 
 /**
  * @brief   Count scalar encoding failures: each type's wire bytes and round trip.
- * @version 1
  */
 static int scalar_failures(void)
 {
@@ -69,7 +66,6 @@ static int scalar_failures(void)
 
 /**
  * @brief   Count length and buffer failures.
- * @version 1
  */
 static int buffer_failures(void)
 {
@@ -91,7 +87,6 @@ static int buffer_failures(void)
 
 /**
  * @brief   Count command and struct failures.
- * @version 1
  */
 static int command_failures(void)
 {
@@ -124,7 +119,6 @@ typedef store_status_t (*view_fn)(const store_event_t *ev, const void **data, ui
 
 /**
  * @brief   Whether `view` of `ev` gives the recorded struct bytes.
- * @version 1
  */
 static int viewed(view_fn view, const store_event_t *ev)
 {
@@ -136,7 +130,6 @@ static int viewed(view_fn view, const store_event_t *ev)
 
 /**
  * @brief   Whether `view` of `ev` is STORE_E_TYPE.
- * @version 1
  */
 static int mismatched(view_fn view, const store_event_t *ev)
 {
@@ -148,7 +141,6 @@ static int mismatched(view_fn view, const store_event_t *ev)
 /**
  * @brief   Count event view failures: the event's own struct key gives its bytes, another key's
  *          event (before the runtime is asked) or an event without a buffer is STORE_E_TYPE.
- * @version 1
  */
 static int view_failures(void)
 {
@@ -176,7 +168,6 @@ static int view_failures(void)
 
 /**
  * @brief   Count init and identity failures.
- * @version 1
  */
 static int identity_failures(void)
 {
@@ -199,7 +190,6 @@ static int identity_failures(void)
 
 /**
  * @brief   Run every check.
- * @version 2
  */
 int main(void)
 {

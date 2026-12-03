@@ -11,9 +11,6 @@ use super::super::value::encode_default;
 use super::{id, index16, text, ty, Pools};
 
 /// A `dsh_selector_t` initialiser.
-///
-/// @version 1
-/// @req REQ-ING-DSH-003
 fn selector(s: &Selector) -> String {
     let (kind, wire) = match (&s.wire, &s.element) {
         (Some(WireLit::Text(w)), _) => ("DSH_SEL_TEXT", Some(w.as_str())),
@@ -30,9 +27,6 @@ fn selector(s: &Selector) -> String {
 }
 
 /// `.body_selector`, `.body_object` and `.body` of a row.
-///
-/// @version 1
-/// @req REQ-ING-DSH-003
 fn body(r: &ShadowCommand) -> String {
     let none = "{ .field = NULL, .wire = NULL, .kind = DSH_SEL_TEXT }";
     let (sel, object, kind) = match &r.body {
@@ -51,9 +45,6 @@ fn body(r: &ShadowCommand) -> String {
 }
 
 /// `.action` and `.answer` of a row: a settings body, an answer, an internal verb, or steps.
-///
-/// @version 1
-/// @req REQ-ING-DSH-003
 fn action(r: &ShadowCommand) -> String {
     let settings = r.body == Body::Kind(BodyKind::Settings);
     let action = match (r.answer, &r.internal) {
@@ -67,9 +58,6 @@ fn action(r: &ShadowCommand) -> String {
 
 /// `.flags` and `.value` of an argument: a constant, a required field, an absent value or
 /// nothing written when absent.
-///
-/// @version 1
-/// @req REQ-ING-DSH-003
 fn presence(key: &Key, a: &Arg, pools: &mut Pools) -> (String, &'static str) {
     let flag = match (&a.value, a.required, &a.absent) {
         (Some(_), _, _) => "DSH_AF_CONSTANT",
@@ -87,9 +75,6 @@ fn presence(key: &Key, a: &Arg, pools: &mut Pools) -> (String, &'static str) {
 }
 
 /// One `dsh_args` row.
-///
-/// @version 1
-/// @req REQ-ING-DSH-003
 fn arg(tables: &Tables, a: &Arg, pools: &mut Pools) -> String {
     let key = &tables.keys[tables.key_index(&a.key).unwrap_or_default()];
     let enum_index = match (&key.enum_name, &key.enum_values) {
@@ -117,10 +102,6 @@ fn arg(tables: &Tables, a: &Arg, pools: &mut Pools) -> String {
 
 /// One `dsh_steps` row: `command` (none: STATE writes only) with `args`, appended to the pools.
 /// The step names its command key's type, so a struct command goes through a buffer.
-///
-/// v2: the command key's type.
-/// @version 2
-/// @req REQ-ING-DSH-003
 fn step(tables: &Tables, command: Option<&String>, args: &[Arg], pools: &mut Pools) {
     let key = command
         .and_then(|c| tables.commands.iter().find(|x| &x.path == c))
@@ -140,11 +121,6 @@ fn step(tables: &Tables, command: Option<&String>, args: &[Arg], pools: &mut Poo
 
 /// The steps of a row that runs steps: its command (or STATE writes) with its arguments, then
 /// each further command with its own.
-///
-/// v2: further commands.
-/// @version 2
-/// @req REQ-ING-DSH-003
-/// @req REQ-ING-CMD-004
 fn steps(tables: &Tables, r: &ShadowCommand, pools: &mut Pools) -> String {
     let first = pools.steps.len();
     let settings = r.body == Body::Kind(BodyKind::Settings);
@@ -158,11 +134,6 @@ fn steps(tables: &Tables, r: &ShadowCommand, pools: &mut Pools) -> String {
 }
 
 /// One `dsh_commands` row; its steps and arguments are appended to the pools.
-///
-/// v2: an internal row's id (0: none).
-/// @version 2
-/// @req REQ-ING-DSH-003
-/// @req REQ-ING-CMD-006
 fn row(tables: &Tables, r: &ShadowCommand, pools: &mut Pools) -> String {
     let topic = tables.shadow.topics.iter().position(|t| t.id == r.topic);
     let protocol = match r.protocol {
@@ -183,9 +154,6 @@ fn row(tables: &Tables, r: &ShadowCommand, pools: &mut Pools) -> String {
 }
 
 /// The variant's command rows, in declaration order.
-///
-/// @version 1
-/// @req REQ-ING-DSH-003
 pub fn rows(tables: &Tables, pools: &mut Pools) -> Vec<String> {
     tables
         .shadow

@@ -14,7 +14,6 @@ use std::process::Command;
 const HAS_EVENT: &str = "dm_key_has_event.hpp";
 
 /// @brief Create a fresh, uniquely-named temp directory for one test.
-/// @version 1
 fn unique_dir(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("ingot_has_event_{tag}_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
@@ -23,7 +22,6 @@ fn unique_dir(tag: &str) -> PathBuf {
 }
 
 /// @brief Run ingot on `model` into `out` with `--emit-tinyfsm`, asserting success.
-/// @version 1
 ///
 /// CWD is the crate root under `cargo test`, so `templates/` resolves.
 fn run_ingot_tinyfsm(model: &str, out: &Path) {
@@ -42,13 +40,11 @@ fn run_ingot_tinyfsm(model: &str, out: &Path) {
 }
 
 /// @brief Read a generated file, panicking with its path on failure.
-/// @version 1
 fn read(path: &Path) -> String {
     fs::read_to_string(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
 }
 
 /// @brief Key defines named by `case X:` labels, in order, from a generated switch.
-/// @version 1
 fn case_labels(source: &str) -> Vec<String> {
     source
         .lines()
@@ -59,7 +55,6 @@ fn case_labels(source: &str) -> Vec<String> {
 }
 
 /// @brief Event struct names, in order, from `dm_key_events.hpp`.
-/// @version 1
 fn event_structs(hpp: &str) -> Vec<String> {
     hpp.lines()
         .filter_map(|l| l.strip_prefix("struct "))

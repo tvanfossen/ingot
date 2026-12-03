@@ -12,9 +12,6 @@ use super::wire::KeyWire;
 
 /// The path entries of a mapping, each with its form (an entry written as a bare path is a
 /// plain form).
-///
-/// @version 1
-/// @req REQ-ING-SHD-006
 fn entries(w: &KeyWire) -> Vec<PathForm> {
     if !w.shadow_forms.is_empty() {
         return w.shadow_forms.clone();
@@ -31,9 +28,6 @@ fn entries(w: &KeyWire) -> Vec<PathForm> {
 }
 
 /// Whether every accept alias of `old` is still accepted for the same code in `new`.
-///
-/// @version 1
-/// @req REQ-ING-SHD-006
 fn accepts_kept(old: &Mapping, new: &Mapping) -> bool {
     let empty = Default::default();
     let new_accept = new.enum_accept.as_ref().unwrap_or(&empty);
@@ -44,9 +38,6 @@ fn accepts_kept(old: &Mapping, new: &Mapping) -> bool {
 }
 
 /// Whether a key's wire attributes other than its paths are unchanged.
-///
-/// @version 1
-/// @req REQ-ING-SHD-006
 fn attributes_kept(o: &KeyWire, n: &KeyWire) -> bool {
     (&o.applies, &o.apply_group, &o.implies, &o.on_reject)
         == (&n.applies, &n.apply_group, &n.implies, &n.on_reject)
@@ -57,9 +48,6 @@ fn attributes_kept(o: &KeyWire, n: &KeyWire) -> bool {
 
 /// A key that was mapped keeps its path entries, attributes and accept aliases (paths and
 /// aliases may grow); a key that was not mapped may gain a mapping.
-///
-/// @version 1
-/// @req REQ-ING-SHD-006
 pub fn key_mapping_kept(old: &KeyJson, new: &KeyJson, errors: &mut Errors) {
     let (o, n) = (&old.limits.mapping, &new.limits.mapping);
     if o.wire.shadow.is_empty() {
@@ -77,9 +65,6 @@ pub fn key_mapping_kept(old: &KeyJson, new: &KeyJson, errors: &mut Errors) {
 }
 
 /// Every row of `old` is still in `new` unchanged; `name` names a row in the refusal.
-///
-/// @version 1
-/// @req REQ-ING-SHD-006
 fn rows_kept<T: PartialEq>(old: &[T], new: &[T], name: impl Fn(&T) -> String, errors: &mut Errors) {
     for row in old.iter().filter(|r| !new.contains(r)) {
         errors.push(format!(
@@ -90,9 +75,6 @@ fn rows_kept<T: PartialEq>(old: &[T], new: &[T], name: impl Fn(&T) -> String, er
 }
 
 /// `shadow_commands <topic> <selector>`, a command row's name.
-///
-/// @version 1
-/// @req REQ-ING-SHD-006
 fn command_name(r: &ShadowCommand) -> String {
     format!("shadow_commands {} {}", r.topic, selector_text(&r.selector))
 }
@@ -100,11 +82,6 @@ fn command_name(r: &ShadowCommand) -> String {
 /// The topics of `rows` without their variants and their vars' enums: a topic is compared on
 /// the snapshot's variant, so a minor may add variants to it, and a var's enum is compared by
 /// `var_enums_kept`, so a minor may name one for the first time.
-///
-/// v2: without the vars' enums.
-/// @version 2
-/// @req REQ-ING-TOP-005
-/// @req REQ-ING-TOP-008
 fn topics_on_variant(rows: &[Topic]) -> Vec<Topic> {
     let plain = |v: &TopicVar| TopicVar {
         enum_ref: None,
@@ -121,9 +98,6 @@ fn topics_on_variant(rows: &[Topic]) -> Vec<Topic> {
 
 /// Every var of `old` that named an enum still names it in `new` (a topic or var that is gone
 /// is refused with its topic row).
-///
-/// @version 1
-/// @req REQ-ING-TOP-008
 fn var_enums_kept(old: &[Topic], new: &[Topic], errors: &mut Errors) {
     for t in old {
         let now = new.iter().find(|n| n.id == t.id).map(|n| &n.vars);
@@ -146,20 +120,6 @@ fn var_enums_kept(old: &[Topic], new: &[Topic], errors: &mut Errors) {
 /// The contract-level rows of `prev` are all still in `cur` unchanged; the rejected-settings
 /// list by its path and topics without their variants, on the snapshot's variant (both may gain
 /// variants).
-///
-/// v2: topic payload members.
-/// v3: the rejected-settings list.
-/// v4: the list compared by path, so a minor may add variants.
-/// v5: topics compared without their variants.
-/// v6: the declared placeholders.
-/// v7: the vars' enums, by `var_enums_kept`.
-/// @version 7
-/// @req REQ-ING-SHD-006
-/// @req REQ-ING-TOP-003
-/// @req REQ-ING-SHD-011
-/// @req REQ-ING-TOP-005
-/// @req REQ-ING-TOP-007
-/// @req REQ-ING-TOP-008
 pub fn rows_unchanged(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
     let (old, new) = match (prev.shadow_rows(), cur.shadow_rows()) {
         (Ok(o), Ok(n)) => (o, n),
@@ -207,7 +167,6 @@ mod tests {
     use crate::contract::schema::{Implies, OnReject, Render, RenderKind};
 
     /// @brief A mapping with every wire attribute set.
-    /// @version 1
     fn full() -> KeyWire {
         KeyWire {
             shadow: vec!["state.a".into()],

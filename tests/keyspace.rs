@@ -9,13 +9,11 @@ use std::io::Read;
 use std::path::Path;
 
 /// @brief The file `name` in `gen`.
-/// @version 1
 fn file(gen: &Path, name: &str) -> Vec<u8> {
     fs::read(gen.join(name)).unwrap_or_else(|e| panic!("{name}: {e}"))
 }
 
 /// @brief The JSON file `name` in `gen`.
-/// @version 1
 fn json(gen: &Path, name: &str) -> serde_json::Value {
     serde_json::from_slice(&file(gen, name)).unwrap()
 }
@@ -81,7 +79,6 @@ fn the_resolved_body_declares_its_keys() {
 }
 
 /// @brief Whether some element of the array `v` satisfies `pred`.
-/// @version 1
 fn any(v: &serde_json::Value, pred: impl Fn(&serde_json::Value) -> bool) -> bool {
     v.as_array().unwrap().iter().any(pred)
 }
@@ -142,7 +139,6 @@ fn the_all_variants_file_overrides_the_base_per_variant() {
 }
 
 /// @brief Every object property name in `v`, recursively.
-/// @version 1
 fn property_names(v: &serde_json::Value, out: &mut Vec<String>) {
     match v {
         serde_json::Value::Object(m) => {
@@ -219,7 +215,6 @@ fn keyspace_files_are_deterministic_and_small() {
 }
 
 /// @brief Whether the contract.json in `gen` has a key at `path`.
-/// @version 1
 fn has_key(gen: &Path, path: &str) -> bool {
     any(&contract_json(gen)["keys"], |k| k["path"] == path)
 }

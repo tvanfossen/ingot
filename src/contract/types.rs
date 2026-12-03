@@ -28,7 +28,7 @@ pub const DEDUPE_ENTRY_BYTES: u32 = 64;
 
 /// `DMT_LOG_RING_RECORD_HEADER_BYTES`, the ring record header overhead: the fixed bytes of a
 /// stream's RAM ring record ahead of the line it carries. The longest line and this header must
-/// fit `ram_cap_bytes` (REQ-ING-LOG-010); dmt_types.h states it (REQ-ING-LOG-011).
+/// fit `ram_cap_bytes`; dmt_types.h states it.
 pub const RING_RECORD_HEADER_BYTES: u32 = 24;
 
 /// The command owner that means "the core answers it"; reserved, never a principal name.
@@ -45,9 +45,6 @@ pub struct Version {
 
 impl Version {
     /// Parse `"major.minor"`.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-002
     pub fn parse(text: &str) -> Result<Self, String> {
         let parsed = text
             .split_once('.')
@@ -60,9 +57,6 @@ impl Version {
 
     /// The minor as seen from contract major `major`: this minor in the same major, 0 for an
     /// older major (a major bump restarts the count).
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-003
     pub fn minor_in(self, major: u16) -> u16 {
         if self.major == major {
             self.minor
@@ -74,9 +68,6 @@ impl Version {
 
 impl std::fmt::Display for Version {
     /// Format as `"major.minor"`.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-002
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{}.{}", self.major, self.minor)
     }
@@ -84,9 +75,6 @@ impl std::fmt::Display for Version {
 
 impl KeyType {
     /// `DMT_T_*` code; also bits 6..3 of the key ID.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-003
     pub fn code(self) -> u8 {
         match self {
             KeyType::Bool => 0,
@@ -104,9 +92,6 @@ impl KeyType {
     }
 
     /// Size in bytes of a scalar, `None` for string, binary and struct (sized by max_size).
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-003
     pub fn scalar_size(self) -> Option<u32> {
         match self {
             KeyType::Bool | KeyType::Uint8 | KeyType::Int8 => Some(1),
@@ -117,9 +102,6 @@ impl KeyType {
     }
 
     /// Name used in the model and in contract.json.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-009
     pub fn name(self) -> &'static str {
         match self {
             KeyType::Bool => "bool",
@@ -139,9 +121,6 @@ impl KeyType {
 
 impl Persist {
     /// Name used in the model, contract.json and refusal messages.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-009
     pub fn name(self) -> &'static str {
         match self {
             Persist::None => "none",
@@ -151,9 +130,6 @@ impl Persist {
     }
 
     /// `DMT_P_*` code.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-003
     pub fn code(self) -> u8 {
         match self {
             Persist::None => 0,
@@ -165,9 +141,6 @@ impl Persist {
 
 impl Role {
     /// `DMT_R_*` code.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-003
     pub fn code(self) -> u8 {
         match self {
             Role::Settings => 0,
@@ -180,9 +153,6 @@ impl Role {
 
     /// Whether a shadow path of a key of this role is reported (never desired): STATE, and
     /// CONFIG (a device's configured identity, such as its SKU).
-    ///
-    /// @version 1
-    /// @req REQ-ING-SHD-008
     pub fn reported(self) -> bool {
         matches!(self, Role::State | Role::Config)
     }
@@ -190,9 +160,6 @@ impl Role {
 
 impl Kind {
     /// `DMT_PK_*` code.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-006
     pub fn code(self) -> u8 {
         match self {
             Kind::Unix => 0,
@@ -204,9 +171,6 @@ impl Kind {
 
 impl PrincipalFlag {
     /// `DMT_PF_*` bit.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-006
     pub fn bit(self) -> u8 {
         match self {
             PrincipalFlag::WatchdogRequired => 0x01,
@@ -233,10 +197,6 @@ pub struct WkRule {
 }
 
 /// Build one R-WK row.
-///
-/// v2: no minimum size unless a row sets one.
-/// @version 2
-/// @req REQ-ING-TIV-010
 const fn wk(name: &'static str, required: bool, ty: Option<KeyType>, persist: Persist) -> WkRule {
     WkRule {
         name,
@@ -251,9 +211,6 @@ const fn wk(name: &'static str, required: bool, ty: Option<KeyType>, persist: Pe
 }
 
 /// A core-written, non-persistent diagnostic counter.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 const fn diag(name: &'static str, ty: KeyType) -> WkRule {
     wk(name, false, Some(ty), Persist::None)
 }
@@ -323,9 +280,6 @@ pub const WK_RULES: [WkRule; 26] = [
 ];
 
 /// Index of the role named `name` in `WK_RULES`.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 pub fn wk_index(name: &str) -> Option<usize> {
     WK_RULES.iter().position(|rule| rule.name == name)
 }

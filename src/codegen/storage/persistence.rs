@@ -33,13 +33,6 @@ pub struct PersistenceStorage {
 /// Collect all persistent keys from the model and build template context.
 ///
 /// Returns `None` if no keys are marked persistent.
-///
-/// v2: defaults come from the shared codegen::c_default_literal; an unused KeyEncoding (and the
-/// namespace ID it needed) is no longer built.
-/// v3: C storage type, dm_val_t field and buffer flag come from DataType.
-/// v4: the define name comes from the shared codegen::key_stem.
-/// @version 4
-/// @req REQ-ING-GEN-007
 pub fn collect_persistence_storage(model: &DataModel) -> Option<PersistenceStorage> {
     let mut entries = Vec::new();
 

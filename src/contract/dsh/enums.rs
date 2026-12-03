@@ -17,9 +17,6 @@ pub struct EnumPool {
 /// Every inbound string of `e` with its code, sorted by text: a member's wire string and its
 /// accept aliases; a member that reports as another contributes only its aliases (its wire
 /// string is the target's).
-///
-/// @version 1
-/// @req REQ-ING-DSH-001
 pub fn inbound(e: &ResolvedEnum) -> Vec<(String, i64)> {
     let mut list: Vec<(String, i64)> = e
         .values()
@@ -36,9 +33,6 @@ pub fn inbound(e: &ResolvedEnum) -> Vec<(String, i64)> {
 
 impl EnumPool {
     /// The index of enum `name` (`namespace::enum`), registering its rows on first use.
-    ///
-    /// @version 1
-    /// @req REQ-ING-DSH-001
     pub fn index(&mut self, name: &str, e: &ResolvedEnum) -> u16 {
         if let Some(i) = self.index.get(name) {
             return *i;
@@ -69,9 +63,6 @@ impl EnumPool {
     }
 
     /// The enum, outbound and inbound rows.
-    ///
-    /// @version 1
-    /// @req REQ-ING-DSH-001
     pub fn rows(self) -> (Vec<String>, Vec<String>, Vec<String>) {
         (self.enums, self.outbound, self.inbound)
     }
@@ -83,7 +74,6 @@ mod tests {
     use crate::contract::enums::Member;
 
     /// @brief A member with a wire string, aliases and an optional report target.
-    /// @version 1
     fn member(value: i64, wire: &str, accept: &[&str], report_as: Option<&str>) -> Member {
         Member {
             value,

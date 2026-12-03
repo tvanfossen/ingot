@@ -8,12 +8,6 @@ use super::value::encode_default;
 use std::collections::BTreeSet;
 
 /// Every key and row refusal of the mapping.
-///
-/// v2: the path forms.
-/// @version 2
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-SHD-002
-/// @req REQ-ING-SHD-003
 pub fn check(tables: &Tables, errors: &mut Errors) {
     for key in &tables.keys {
         placement(key, errors);
@@ -28,21 +22,12 @@ pub fn check(tables: &Tables, errors: &mut Errors) {
 }
 
 /// Whether the key has a shadow path and the given role.
-///
-/// @version 1
-/// @req REQ-ING-SHD-001
 fn shadowed(key: &Key, role: Role) -> bool {
     key.role == role && !key.wire.shadow.is_empty()
 }
 
 /// Whether a path is listed twice for one variant and one document (entries limited to disjoint
 /// variants, or to disjoint scopes, may share a path, each with its own form).
-///
-/// v2: entries of disjoint scopes share a path.
-/// @version 2
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-SHD-004
-/// @req REQ-ING-SHD-010
 fn listed_twice(forms: &[PathForm]) -> bool {
     forms.iter().enumerate().any(|(i, a)| {
         forms[i + 1..].iter().any(|b| {
@@ -55,13 +40,6 @@ fn listed_twice(forms: &[PathForm]) -> bool {
 
 /// Shadow paths on SETTINGS, STATE and CONFIG keys of a JSON-valued type, each listed once per
 /// variant.
-///
-/// v2: once per variant.
-/// v3: CONFIG keys are reported too.
-/// @version 3
-/// @req REQ-ING-SHD-008
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-SHD-004
 fn placement(key: &Key, errors: &mut Errors) {
     let w = &key.wire;
     let mut refuse = |why: &str| errors.push(format!("{}: {why}", key.path));
@@ -80,9 +58,6 @@ fn placement(key: &Key, errors: &mut Errors) {
 
 /// Forced and render on shadowed STATE keys (render on a string, with items), on_reject on
 /// shadowed SETTINGS keys.
-///
-/// @version 1
-/// @req REQ-ING-SHD-001
 fn attribute_placement(key: &Key, errors: &mut Errors) {
     let w = &key.wire;
     let mut refuse = |why: &str| errors.push(format!("{}: {why}", key.path));
@@ -102,9 +77,6 @@ fn attribute_placement(key: &Key, errors: &mut Errors) {
 }
 
 /// The names of an enum's members whose wire string was not declared.
-///
-/// @version 1
-/// @req REQ-ING-SHD-001
 fn implicit_wires(e: &ResolvedEnum) -> Vec<&String> {
     e.iter()
         .filter(|(_, m)| !m.explicit)
@@ -114,10 +86,6 @@ fn implicit_wires(e: &ResolvedEnum) -> Vec<&String> {
 
 /// Why the key's `as` attributes are refused: `as` is for enum keys, and for bool keys only as
 /// `"integer"` on a reported path (inbound a bool stays a JSON bool).
-///
-/// @version 1
-/// @req REQ-ING-SHD-003
-/// @req REQ-ING-SHD-010
 fn as_rule(key: &Key) -> Option<&'static str> {
     let forms: Vec<WireForm> = key
         .wire
@@ -140,13 +108,6 @@ fn as_rule(key: &Key) -> Option<&'static str> {
 
 /// The path forms: `as` by `as_rule`, `scope` for reported paths (STATE and CONFIG), and a
 /// forced key has a path in the delta.
-///
-/// v2: CONFIG keys are reported too.
-/// v3: the `as` rule in `as_rule` (bool keys).
-/// @version 3
-/// @req REQ-ING-SHD-008
-/// @req REQ-ING-SHD-003
-/// @req REQ-ING-SHD-010
 fn form_rules(key: &Key, errors: &mut Errors) {
     let forms = &key.wire.shadow_forms;
     let mut refuse = |why: &str| errors.push(format!("{}: {why}", key.path));
@@ -162,9 +123,6 @@ fn form_rules(key: &Key, errors: &mut Errors) {
 }
 
 /// Whether the key has a path that carries its enum's wire strings.
-///
-/// @version 1
-/// @req REQ-ING-SHD-003
 fn wire_strings(key: &Key) -> bool {
     key.wire.shadow_forms.iter().any(|f| !f.integer())
 }
@@ -172,13 +130,6 @@ fn wire_strings(key: &Key) -> bool {
 /// A shadowed key's enum where a path carries its wire strings (and a rendered
 /// list's) has explicit wire strings; such a SETTINGS enum key declares inbound_unknown and
 /// such a reported (STATE or CONFIG) enum key outbound_unknown, and nothing else declares either.
-///
-/// v2: only where a path carries the wire strings (an integer path carries the code).
-/// v3: CONFIG keys are reported too.
-/// @version 3
-/// @req REQ-ING-SHD-008
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-SHD-003
 fn enum_rules(key: &Key, errors: &mut Errors) {
     let strings = wire_strings(key);
     let enums = [
@@ -217,11 +168,6 @@ fn enum_rules(key: &Key, errors: &mut Errors) {
 
 /// One direction of a shadowed enum: `declared` is required exactly where `applies_to` is the key's enum,
 /// and is `reject` or `ignore` (inbound) or `raw` (outbound), or a string of the enum that way.
-///
-/// v2: `ignore` inbound; the rule is for keys with a wire-string path.
-/// @version 2
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-SHD-003
 fn unknown_rule(
     key: &Key,
     attr: &str,
@@ -256,11 +202,6 @@ fn unknown_rule(
 }
 
 /// The role an unknown rule is for.
-///
-/// v2: CONFIG keys are reported too.
-/// @version 2
-/// @req REQ-ING-SHD-008
-/// @req REQ-ING-SHD-001
 fn role_of(inbound: bool) -> &'static str {
     if inbound {
         "SETTINGS"
@@ -271,12 +212,6 @@ fn role_of(inbound: bool) -> &'static str {
 
 /// Whether `v` is an accepted unknown rule: `reject`, `ignore` or an inbound string, or `raw`
 /// or a wire string.
-///
-/// v2: `ignore` (the unknown string is dropped, nothing is written).
-/// v3: shared with topic payload members.
-/// @version 3
-/// @req REQ-ING-TOP-003
-/// @req REQ-ING-SHD-001
 pub(super) fn known_unknown(e: &ResolvedEnum, v: &str, inbound: bool) -> bool {
     if inbound {
         matches!(v, "reject" | "ignore") || e.values().any(|m| m.inbound().any(|s| s == v))
@@ -288,10 +223,6 @@ pub(super) fn known_unknown(e: &ResolvedEnum, v: &str, inbound: bool) -> bool {
 /// Apply groups on SETTINGS keys, declared; implies writes of other keys of the same
 /// group, each value valid for its key (only a SETTINGS key may join a group, so the target is
 /// one).
-///
-/// v2: no separate role check of the target (a STATE key in a group is refused already).
-/// @version 2
-/// @req REQ-ING-SHD-002
 fn group_rules(tables: &Tables, key: &Key, errors: &mut Errors) {
     let w = &key.wire;
     let mut refuse = |why: String| errors.push(format!("{}: {why}", key.path));
@@ -324,9 +255,6 @@ fn group_rules(tables: &Tables, key: &Key, errors: &mut Errors) {
 }
 
 /// `applies` is on a STATE key and names a SETTINGS key of the same type and enum.
-///
-/// @version 1
-/// @req REQ-ING-SHD-001
 fn applies_rule(tables: &Tables, key: &Key, errors: &mut Errors) {
     let Some(target) = &key.wire.applies else {
         return;
@@ -345,9 +273,6 @@ fn applies_rule(tables: &Tables, key: &Key, errors: &mut Errors) {
 }
 
 /// A shadowed SETTINGS key has exactly one reported STATE twin that applies it.
-///
-/// @version 1
-/// @req REQ-ING-SHD-001
 fn twin_rule(tables: &Tables, key: &Key, errors: &mut Errors) {
     if !shadowed(key, Role::Settings) {
         return;
@@ -366,9 +291,6 @@ fn twin_rule(tables: &Tables, key: &Key, errors: &mut Errors) {
 }
 
 /// Telemetry names are non-empty and unique.
-///
-/// @version 1
-/// @req REQ-ING-SHD-001
 fn telem_names(tables: &Tables, errors: &mut Errors) {
     let mut seen = BTreeSet::new();
     for key in &tables.keys {
@@ -386,11 +308,6 @@ fn telem_names(tables: &Tables, errors: &mut Errors) {
 /// The rows: apply group ids unique; an echo string has a max_size and only it;
 /// an echo's command key is a SETTINGS key; a constant has a scalar value or an image; a
 /// rejected-settings list needs a desired path to reject.
-///
-/// v2: the rejected-settings list.
-/// @version 2
-/// @req REQ-ING-SHD-002
-/// @req REQ-ING-SHD-011
 fn rows(tables: &Tables, errors: &mut Errors) {
     let s = &tables.shadow;
     let mut ids = BTreeSet::new();
@@ -407,9 +324,6 @@ fn rows(tables: &Tables, errors: &mut Errors) {
 
 /// An echo string has a max_size above 0 and only a string has one; a command key is a
 /// SETTINGS key.
-///
-/// @version 1
-/// @req REQ-ING-SHD-002
 fn echo_rows(tables: &Tables, errors: &mut Errors) {
     let settings = |p: &String| {
         tables
@@ -433,9 +347,6 @@ fn echo_rows(tables: &Tables, errors: &mut Errors) {
 }
 
 /// A constant has a bool, number or string value, or an image, not both.
-///
-/// @version 1
-/// @req REQ-ING-SHD-002
 fn constant_rows(tables: &Tables, errors: &mut Errors) {
     for c in &tables.shadow.constants {
         let scalar = c.value.as_ref().map(|v| {

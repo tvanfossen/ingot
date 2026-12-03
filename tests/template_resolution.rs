@@ -120,7 +120,6 @@ struct Sandbox {
 
 impl Sandbox {
     /// @brief `<root>/opt/bin/ingot` (a copy of the built binary) and an empty `<root>/work`.
-    /// @version 1
     fn new() -> Self {
         let root = tempfile::tempdir().expect("tempdir");
         let bin = root.path().join("opt/bin");
@@ -138,13 +137,11 @@ impl Sandbox {
     }
 
     /// @brief The executable's directory.
-    /// @version 1
     fn exe_dir(&self) -> PathBuf {
         self.exe.parent().unwrap().to_path_buf()
     }
 
     /// @brief Run the copied ingot from `cwd` with `args`, without INGOT_TEMPLATES_DIR.
-    /// @version 1
     /// @return the process output
     fn run(&self, args: &[&str]) -> std::process::Output {
         Command::new(&self.exe)
@@ -157,7 +154,6 @@ impl Sandbox {
 }
 
 /// @brief A `templates/` copy in `parent` whose `jenkins_hash.h` and `dmt_types.h` are `marker`.
-/// @version 2
 fn marked_templates_in(parent: &std::path::Path, marker: &str) {
     let dir = parent.join("templates");
     fs::create_dir_all(&dir).unwrap();
@@ -171,7 +167,6 @@ fn marked_templates_in(parent: &std::path::Path, marker: &str) {
 
 /// @brief Generate examples/minimal.toml in model mode with `sandbox` and return the generated
 /// jenkins_hash.h.
-/// @version 1
 /// @return the header's text without its trailing newline
 fn generated_hash_header(sandbox: &Sandbox) -> String {
     let out = sandbox.cwd.join("generated");
@@ -231,7 +226,6 @@ fn a_stale_searched_directory_falls_back_per_template() {
 
 /// @brief Generate examples/full.toml with --emit-tinyfsm with `sandbox` into `out`, asserting
 /// success.
-/// @version 2
 /// @return ingot's stderr
 fn tinyfsm_full(sandbox: &Sandbox, out: &std::path::Path) -> String {
     let model = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("examples/full.toml");
@@ -267,7 +261,6 @@ fn contract_mode_and_table_types_ignore_the_search_path() {
 }
 
 /// @brief Run ingot with `sandbox` and `args` and assert `out/dmt_types.h` is the built-in one.
-/// @version 2
 fn assert_built_in_types(sandbox: &Sandbox, args: &[&str], out: &std::path::Path) {
     let result = sandbox.run(args);
     assert!(result.status.success(), "{result:?}");

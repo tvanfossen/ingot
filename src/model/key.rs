@@ -21,9 +21,6 @@ pub struct KeyEncoding {
 
 impl KeyEncoding {
     /// Pack the fields into the 32-bit key ID.
-    ///
-    /// @version 1
-    /// @req REQ-ING-KEY-001
     pub fn encode(&self) -> u32 {
         let mut val: u32 = 0;
         val |= (self.namespace as u32 & 0x3FF) << 22;
@@ -46,10 +43,6 @@ impl KeyEncoding {
 /// Encoded 32-bit ID of `key` in `class`: the class's namespace ID (or `fallback_ns` for a
 /// single-file model), its class index, the key's index, type code and thread-safe and
 /// read-only flags. Indices are the explicit ones or the positions DataModel::from_toml stamped.
-///
-/// @version 1
-/// @req REQ-ING-KEY-001
-/// @req REQ-ING-KEY-002
 pub fn key_id(class: &Class, fallback_ns: u16, key: &KeyDef) -> u32 {
     KeyEncoding {
         namespace: class.namespace_id.unwrap_or(fallback_ns),
@@ -65,10 +58,6 @@ pub fn key_id(class: &Class, fallback_ns: u16, key: &KeyDef) -> u32 {
 
 /// `<NAMESPACE>_<CLASS>_<KEY>`, upper-case with spaces as underscores: the stem of a key's
 /// `DM_KEY_` define, its helper names and its manifest and key-list name.
-///
-/// @version 1
-/// @req REQ-ING-GEN-002
-/// @req REQ-ING-FLT-001
 pub fn define_stem(namespace: &str, class: &str, key: &str) -> String {
     format!(
         "{}_{}_{}",

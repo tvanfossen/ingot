@@ -8,9 +8,6 @@ use super::schema::{KeyType, Kind};
 use super::types::{wk_index, OWNER_CORE, WK_RULES};
 
 /// Run every rights check.
-///
-/// @version 1
-/// @req REQ-ING-TIV-011
 pub fn check(tables: &Tables, errors: &mut Errors) {
     for p in 0..tables.principals.len() {
         for k in 0..tables.keys.len() {
@@ -26,9 +23,6 @@ pub fn check(tables: &Tables, errors: &mut Errors) {
 }
 
 /// No secret over UART; no struct key for a UART or in-process principal.
-///
-/// @version 1
-/// @req REQ-ING-TIV-011
 fn transport(tables: &Tables, p: usize, k: usize, errors: &mut Errors) {
     let (principal, key) = (&tables.principals[p], &tables.keys[k]);
     if tables.rights[p][k] == 0 {
@@ -51,9 +45,6 @@ fn transport(tables: &Tables, p: usize, k: usize, errors: &mut Errors) {
 }
 
 /// An alias has exactly its target's rights.
-///
-/// @version 1
-/// @req REQ-ING-TIV-011
 fn alias(tables: &Tables, p: usize, k: usize, errors: &mut Errors) {
     let target = tables.keys[k]
         .alias_of
@@ -70,9 +61,6 @@ fn alias(tables: &Tables, p: usize, k: usize, errors: &mut Errors) {
 }
 
 /// A UART principal writes no reset command, MFG key or trace-enable command.
-///
-/// @version 1
-/// @req REQ-ING-TIV-011
 fn uart_writes(tables: &Tables, p: usize, errors: &mut Errors) {
     if tables.principals[p].kind != Kind::Uart {
         return;
@@ -90,10 +78,6 @@ fn uart_writes(tables: &Tables, p: usize, errors: &mut Errors) {
 
 /// A heartbeat key belongs to one principal, which is its only writer. Two principals
 /// sharing a heartbeat cannot both be its only writer, so the writer check refuses that too.
-///
-/// v2: no separate owner count: it was implied by the writer check.
-/// @version 2
-/// @req REQ-ING-TIV-011
 fn heartbeats(tables: &Tables, errors: &mut Errors) {
     for (p, principal) in tables.principals.iter().enumerate() {
         let Some(k) = principal
@@ -116,9 +100,6 @@ fn heartbeats(tables: &Tables, errors: &mut Errors) {
 }
 
 /// No principal writes a core-written well-known key.
-///
-/// @version 1
-/// @req REQ-ING-TIV-011
 fn core_written(tables: &Tables, errors: &mut Errors) {
     for (k, key) in tables.keys.iter().enumerate() {
         let core = key.wk.is_some_and(|w| WK_RULES[w].core_written);
@@ -132,9 +113,6 @@ fn core_written(tables: &Tables, errors: &mut Errors) {
 }
 
 /// Exactly one principal writes the trace-enable command.
-///
-/// @version 1
-/// @req REQ-ING-TIV-011
 fn trace_enable_writers(tables: &Tables, errors: &mut Errors) {
     let Some(k) = tables
         .keys
@@ -163,9 +141,7 @@ const COMMAND_PARTS: [&str; 3] = ["command", "result", "dedupe"];
 /// The indices of a command's command, result and dedupe keys. Each ID that resolves to no key
 /// is refused, naming the command, the part and the ID, and the command is then not checked.
 ///
-/// @version 1
 /// @return the three key indices, or `None` when any ID resolves to no key.
-/// @req REQ-ING-TIV-011
 fn command_key_indices(
     tables: &Tables,
     command: &Command,
@@ -192,11 +168,6 @@ fn command_key_indices(
 /// TRACE_ENABLE and nobody writes their results; any other command has a principal owner that
 /// reads the command and alone writes the result; nobody writes any dedupe key (the core keeps
 /// them).
-///
-/// v2: core-answered commands, and dedupe keys kept by the core.
-/// v3: a key ID that resolves to no key is refused, no longer checked as the first key.
-/// @version 3
-/// @req REQ-ING-TIV-011
 fn command_owners(tables: &Tables, errors: &mut Errors) {
     for command in &tables.commands {
         let Some([cmd, result, dedupe]) = command_key_indices(tables, command, errors) else {
@@ -226,9 +197,6 @@ fn command_owners(tables: &Tables, errors: &mut Errors) {
 }
 
 /// Number of principals with write on key `k`.
-///
-/// @version 1
-/// @req REQ-ING-TIV-011
 fn writers(tables: &Tables, k: usize) -> usize {
     (0..tables.principals.len())
         .filter(|&p| tables.writes(p, k))
@@ -236,9 +204,6 @@ fn writers(tables: &Tables, k: usize) -> usize {
 }
 
 /// A `core`-owned command is core-answered, and nobody writes its result.
-///
-/// @version 1
-/// @req REQ-ING-TIV-011
 fn core_owner(
     tables: &Tables,
     path: &str,
@@ -261,10 +226,6 @@ fn core_owner(
 /// A principal-owned command is not core-answered, and its owner reads the command and writes
 /// the result. The owner is the result's only writer: any other writer could answer the command
 /// before the owner, past the one-in-flight rule, or answer another sender's command.
-///
-/// v2: the owner is the only writer of the result.
-/// @version 2
-/// @req REQ-ING-TIV-011
 fn principal_owner(
     tables: &Tables,
     path: &str,
@@ -302,9 +263,7 @@ mod tests {
     /// `drive.command.map_edit`'s key `part` (1 result, 2 dedupe; `None`: intact) from the tables,
     /// and the removed key's ID.
     ///
-    /// @version 1
     /// @return the refusals and the removed key's ID (0 when intact).
-    /// @req REQ-ING-TIV-011
     fn refusals_without(part: Option<usize>) -> (Errors, u32) {
         let model =
             Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/contract/v1_0/contract.toml");

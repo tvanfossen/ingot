@@ -26,10 +26,6 @@ pub struct BoolStorage {
 }
 
 /// Collect boolean keys from the model, generate perfect hash and pack defaults.
-///
-/// v2: keys and their IDs come from the shared codegen::encoded_keys.
-/// @version 2
-/// @req REQ-ING-GEN-004
 pub fn collect_boolean_storage(
     model: &DataModel,
     ns_id: u16,
@@ -48,10 +44,6 @@ pub fn collect_boolean_storage(
 }
 
 /// Pack boolean defaults into uint32_t words at their perfect-hash positions.
-///
-/// v2: the G table is joined by the shared codegen::join_list.
-/// @version 2
-/// @req REQ-ING-GEN-004
 fn build_bool_storage(keys_with_meta: &[(u32, &KeyDef)], ph: &PerfectHash) -> BoolStorage {
     let num_keys = keys_with_meta.len();
     let num_words = num_keys.div_ceil(32);

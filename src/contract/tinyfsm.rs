@@ -18,8 +18,6 @@ pub const DIR: &str = "tinyfsm";
 
 /// The event key of `key`: its literal ID, `FSM_EVENT_<PATH>` and its namespace and class.
 ///
-/// @version 1
-/// @req REQ-ING-EVT-004
 /// @return the event key the templates render for `key`
 fn event_key(key: &Key) -> EventKey {
     let mut parts = key.path.splitn(3, '.');
@@ -35,8 +33,6 @@ fn event_key(key: &Key) -> EventKey {
 
 /// The event keys of the keys `reads` accepts by index, in key ID order.
 ///
-/// @version 1
-/// @req REQ-ING-EVT-004
 /// @return one event key per accepted key
 fn event_keys(tables: &Tables, reads: impl Fn(usize) -> bool) -> Vec<EventKey> {
     let keys = tables.keys.iter().enumerate();
@@ -47,8 +43,6 @@ fn event_keys(tables: &Tables, reads: impl Fn(usize) -> bool) -> Vec<EventKey> {
 
 /// A context with the ingot version and commit every event header is stamped with.
 ///
-/// @version 1
-/// @req REQ-ING-EVT-004
 /// @return the stamped context
 fn stamped(commit: &str) -> Context {
     let mut ctx = version_context(env!("CARGO_PKG_VERSION"));
@@ -58,8 +52,6 @@ fn stamped(commit: &str) -> Context {
 
 /// Whether principal `p` may read the key at index `i`.
 ///
-/// @version 1
-/// @req REQ-ING-EVT-004
 /// @return true when its rights on the key include read
 fn reads(tables: &Tables, p: usize, i: usize) -> bool {
     tables.rights[p][i] & READ != 0
@@ -67,8 +59,6 @@ fn reads(tables: &Tables, p: usize, i: usize) -> bool {
 
 /// Render `template` with `ctx` into `path`.
 ///
-/// @version 1
-/// @req REQ-ING-EVT-004
 /// @return Ok once written, else the render or write error
 fn render(
     tera: &Tera,
@@ -82,8 +72,6 @@ fn render(
 
 /// Write `dm_key_events.hpp` into `dir`: a struct for every key some principal may read.
 ///
-/// @version 1
-/// @req REQ-ING-EVT-004
 /// @return Ok once written, else the render or write error
 fn write_structs(
     tera: &Tera,
@@ -105,8 +93,6 @@ fn write_structs(
 
 /// Write principal `p`'s `dm_key_event_list_<principal>.hpp` into `dir`.
 ///
-/// @version 1
-/// @req REQ-ING-EVT-004
 /// @return Ok once written, else the render or write error
 fn write_list(
     tera: &Tera,
@@ -125,8 +111,6 @@ fn write_list(
 
 /// Write the event struct header and every principal's event list into `out/tinyfsm/`.
 ///
-/// @version 1
-/// @req REQ-ING-EVT-004
 /// @return Ok once every header is written, else the first render or write error
 pub fn write(
     tera: &Tera,

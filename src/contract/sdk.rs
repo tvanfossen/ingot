@@ -59,22 +59,11 @@ struct Submit {
 }
 
 /// A C identifier part from a dotted name.
-///
-/// v2: shared with the contract-mode event lists.
-/// @version 2
-/// @req REQ-ING-SDK-001
-/// @req REQ-ING-EVT-004
 pub(super) fn ident(dotted: &str) -> String {
     dotted.replace('.', "_")
 }
 
 /// The scalar C type, its unsigned twin and its codec, or `None` for a buffer or struct type.
-///
-/// v2: the redundant bool codec, keyset sort or UNIX guard removed.
-/// v3: shared with the struct value header fields.
-/// @version 3
-/// @req REQ-ING-SDK-002
-/// @req REQ-ING-HDR-002
 pub(super) fn scalar(ty: KeyType) -> Option<(&'static str, &'static str, &'static str)> {
     match ty {
         KeyType::Bool => Some(("bool", "uint8_t", "int")),
@@ -93,10 +82,6 @@ pub(super) fn scalar(ty: KeyType) -> Option<(&'static str, &'static str, &'stati
 /// the model refuses them for other kinds),
 /// or `None` when it gets none: no right, a struct it cannot write or read (struct values are
 /// read by subscribing); a command key is written only through its submit helper.
-///
-/// v2: the redundant bool codec, keyset sort or UNIX guard removed.
-/// @version 2
-/// @req REQ-ING-SDK-002
 fn accessor(key: &Key, bits: u8) -> Option<Accessor> {
     let command = matches!(key.command, Some((_, CmdPart::Command)));
     let (form, (ctype, utype, codec)) = match (scalar(key.ty), key.ty) {
@@ -125,10 +110,6 @@ fn accessor(key: &Key, bits: u8) -> Option<Accessor> {
 
 /// The submit helpers of principal `p`: every command whose command key it may write (the model
 /// gives struct rights to UNIX principals only).
-///
-/// v2: the redundant bool codec, keyset sort or UNIX guard removed.
-/// @version 2
-/// @req REQ-ING-SDK-003
 fn submits(tables: &Tables, p: usize) -> Vec<Submit> {
     tables
         .commands
@@ -149,10 +130,6 @@ fn submits(tables: &Tables, p: usize) -> Vec<Submit> {
 }
 
 /// The contract, provenance and principal names of an SDK.
-///
-/// v2: no runtime version (the binding states what it needs).
-/// @version 2
-/// @req REQ-ING-SDK-001
 fn insert_header(ctx: &mut Context, tables: &Tables, name: &str, commit: &str) {
     ctx.insert("principal", name);
     ctx.insert("p", &ident(name));
@@ -168,20 +145,12 @@ fn insert_header(ctx: &mut Context, tables: &Tables, name: &str, commit: &str) {
 }
 
 /// C initialisers of `items`.
-///
-/// @version 1
-/// @req REQ-ING-SDK-001
 fn list<T>(items: &[T], f: impl Fn(&T) -> String) -> Vec<String> {
     items.iter().map(f).collect()
 }
 
 /// Principal `p`'s identity: its kind, uid and token, the sorted keyset and the digest at the
 /// current minor.
-///
-/// v3: the kind, uid and token instead of a runtime's transport names.
-/// v4: the kind name shared with contract.json.
-/// @version 4
-/// @req REQ-ING-SDK-001
 fn insert_identity(ctx: &mut Context, tables: &Tables, p: usize) {
     let pr = &tables.principals[p];
     ctx.insert("kind", &kind_name(pr.kind));
@@ -195,16 +164,6 @@ fn insert_identity(ctx: &mut Context, tables: &Tables, p: usize) {
 }
 
 /// The rendering context of principal `p`'s SDK.
-///
-/// v2: the redundant bool codec, keyset sort or UNIX guard removed.
-/// v3: the struct value headers of the keys it has a right on; accessors from `accessors`.
-/// v4: the struct key facts (headers and event views) from `insert_struct_keys`.
-/// @version 4
-/// @req REQ-ING-SDK-001
-/// @req REQ-ING-SDK-002
-/// @req REQ-ING-SDK-003
-/// @req REQ-ING-SDK-006
-/// @req REQ-ING-HDR-002
 fn context(tables: &Tables, p: usize, commit: &str) -> Context {
     let pr = &tables.principals[p];
     let accessors = accessors(tables, p);
@@ -225,10 +184,6 @@ fn context(tables: &Tables, p: usize, commit: &str) -> Context {
 
 /// Principal `p`'s struct key facts: the value headers of the keys it has a right on and the
 /// event views of the struct keys it may read.
-///
-/// @version 1
-/// @req REQ-ING-SDK-006
-/// @req REQ-ING-HDR-002
 fn insert_struct_keys(ctx: &mut Context, tables: &Tables, p: usize) {
     ctx.insert("value_headers", &value_headers(tables, p));
     ctx.insert("views", &views(tables, p));
@@ -236,9 +191,6 @@ fn insert_struct_keys(ctx: &mut Context, tables: &Tables, p: usize) {
 
 /// The event views of principal `p`: every struct key it may read, command keys included, in
 /// key ID order.
-///
-/// @version 1
-/// @req REQ-ING-SDK-006
 fn views(tables: &Tables, p: usize) -> Vec<View> {
     tables
         .keys
@@ -254,9 +206,6 @@ fn views(tables: &Tables, p: usize) -> Vec<View> {
 }
 
 /// The accessors of principal `p`, in key ID order.
-///
-/// @version 1
-/// @req REQ-ING-SDK-002
 fn accessors(tables: &Tables, p: usize) -> Vec<Accessor> {
     tables
         .keys
@@ -267,9 +216,6 @@ fn accessors(tables: &Tables, p: usize) -> Vec<Accessor> {
 }
 
 /// The struct value headers of the keys principal `p` may read or write.
-///
-/// @version 1
-/// @req REQ-ING-HDR-002
 fn value_headers(tables: &Tables, p: usize) -> Vec<HeaderView> {
     tables
         .keys
@@ -282,9 +228,6 @@ fn value_headers(tables: &Tables, p: usize) -> Vec<HeaderView> {
 
 /// Which scalar codec helpers the SDK's accessors use (an unused one would not compile
 /// warning-free).
-///
-/// @version 1
-/// @req REQ-ING-SDK-002
 fn insert_scalar_helpers(ctx: &mut Context, accessors: &[Accessor]) {
     let any = |codec: Option<&str>, set: bool| {
         accessors.iter().any(|a| {
@@ -303,9 +246,6 @@ fn insert_scalar_helpers(ctx: &mut Context, accessors: &[Accessor]) {
 pub const PRINCIPAL_PLACEHOLDER: &str = "PRINCIPAL";
 
 /// The files of a binding directory, in name order: at least one, and files only.
-///
-/// @version 1
-/// @req REQ-ING-SDK-004
 fn binding_files(dir: &Path) -> Result<Vec<PathBuf>, Box<dyn std::error::Error>> {
     let mut files = Vec::new();
     for entry in std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
@@ -334,17 +274,11 @@ pub struct Binding {
 }
 
 /// The output name of template `name`: `name` without a trailing `.tera`.
-///
-/// @version 1
-/// @req REQ-ING-SDK-005
 fn output_name(name: &str) -> &str {
     name.strip_suffix(TEMPLATE_SUFFIX).unwrap_or(name)
 }
 
 /// The output name of template `name`, refused when empty or already another template's.
-///
-/// @version 1
-/// @req REQ-ING-SDK-005
 fn unique_output(name: &str, outputs: &[(String, String)]) -> Result<String, String> {
     let out = output_name(name).to_string();
     if out.is_empty() {
@@ -359,11 +293,6 @@ fn unique_output(name: &str, outputs: &[(String, String)]) -> Result<String, Str
 }
 
 /// The templates of a binding directory, each under its file name, with their output names.
-///
-/// v2: output names without the `.tera` suffix, each non-empty and unique.
-/// @version 2
-/// @req REQ-ING-SDK-004
-/// @req REQ-ING-SDK-005
 fn binding(dir: &Path) -> Result<Binding, Box<dyn std::error::Error>> {
     let mut tera = Tera::default();
     let mut outputs: Vec<(String, String)> = Vec::new();
@@ -382,13 +311,6 @@ fn binding(dir: &Path) -> Result<Binding, Box<dyn std::error::Error>> {
 
 /// Render the binding at `dir` once per principal into `out/sdk/<principal>/`, each template
 /// to its output name with `PRINCIPAL` replaced by the principal's identifier.
-///
-/// v2: through a consumer-supplied binding (no built-in runtime).
-/// v3: output names without the `.tera` suffix.
-/// @version 3
-/// @req REQ-ING-SDK-001
-/// @req REQ-ING-SDK-004
-/// @req REQ-ING-SDK-005
 pub fn write(
     dir: &Path,
     tables: &Tables,

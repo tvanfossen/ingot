@@ -86,35 +86,7 @@ struct Loaded {
 /// Load and resolve the model whose contract file is `contract_path`, for `variant`
 /// (`None`: the base values, as the all-variants keyspace shows them).
 ///
-/// v2: declared variants are checked and recorded.
-/// v3: the unit vocabulary is recorded.
-/// v4: whether `--variant` names a declared variant is the caller's check
-/// (variants::check_selected), so the base can be resolved too.
-/// v5: the error groups, resolved for the variant.
-/// v6: grants are checked against the key paths of every variant.
-/// v7: the shadow wire mapping, resolved and checked for the variant.
-/// v8: every resolved enum is kept; rights resolved by principal_rights.
-/// v9: the contract-level rows' variants are checked too.
-/// v10: the enum constants are checked.
-/// v11: the internal row constants are checked.
-/// v12: the struct value header names are checked, every check through check_resolved.
-/// v13: the log streams' per-variant entries are checked too.
-/// v14: and the core's log stream, resolved.
-/// @version 14
 /// @return the tables and their refusals, or why the model could not be read.
-/// @req REQ-ING-LOG-006
-/// @req REQ-ING-LOG-004
-/// @req REQ-ING-HDR-002
-/// @req REQ-ING-TIV-017
-/// @req REQ-ING-DSH-008
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-SIZ-001
-/// @req REQ-ING-PRS-001
-/// @req REQ-ING-ERR-001
-/// @req REQ-ING-TIV-015
-/// @req REQ-ING-TIV-002
-/// @req REQ-ING-TIV-003
-/// @req REQ-ING-CMD-001
 pub fn build(contract_path: &Path, variant: Option<&str>) -> Result<(Tables, Errors), String> {
     let loaded = load(contract_path, variant)?;
     let mut errors = Errors::new();
@@ -159,12 +131,6 @@ pub fn build(contract_path: &Path, variant: Option<&str>) -> Result<(Tables, Err
 
 /// Refuse a per-variant entry for an undeclared variant: in the namespace files, the
 /// contract-level shadow rows and the log streams.
-///
-/// v2: the core's log stream too.
-/// @version 2
-/// @req REQ-ING-TIV-015
-/// @req REQ-ING-LOG-004
-/// @req REQ-ING-LOG-006
 fn check_variant_entries(loaded: &Loaded, errors: &mut Errors) {
     let c = &loaded.contract;
     let mut uses = loaded.shadow.variant_uses.clone();
@@ -178,12 +144,6 @@ fn check_variant_entries(loaded: &Loaded, errors: &mut Errors) {
 
 /// The checks of the resolved tables: the shadow mapping and every generated name (enum
 /// constants, internal row constants, struct value headers).
-///
-/// @version 1
-/// @req REQ-ING-SHD-001
-/// @req REQ-ING-TIV-017
-/// @req REQ-ING-DSH-008
-/// @req REQ-ING-HDR-002
 fn check_resolved(tables: &Tables, errors: &mut Errors) {
     shadow::check(tables, errors);
     super::constants::check(tables, errors);
@@ -193,10 +153,6 @@ fn check_resolved(tables: &Tables, errors: &mut Errors) {
 
 /// The principals, their grants checked against every declared key path, and their resolved
 /// rights on `keys`.
-///
-/// @version 1
-/// @req REQ-ING-TIV-011
-/// @req REQ-ING-PRS-001
 fn principal_rights(
     defs: Vec<PrincipalDef>,
     known: &BTreeSet<String>,
@@ -210,9 +166,6 @@ fn principal_rights(
 }
 
 /// The reserved IDs, sorted, always including ID 0.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 fn reserved_ids(declared: &[Reserved]) -> Vec<u32> {
     let mut reserved: Vec<u32> = declared.iter().map(|r| r.id).collect();
     reserved.push(0);
@@ -222,9 +175,6 @@ fn reserved_ids(declared: &[Reserved]) -> Vec<u32> {
 }
 
 /// The layout record of one namespace file.
-///
-/// @version 1
-/// @req REQ-ING-TIV-010
 fn layout(ns: &NamespaceFile) -> NsLayout {
     NsLayout {
         name: ns.meta.id.clone(),
@@ -239,15 +189,6 @@ fn layout(ns: &NamespaceFile) -> NsLayout {
 
 /// Read and parse the contract file, every `.toml` in its namespace directory and the unit
 /// vocabulary it names; every one is an input of the model hash.
-///
-/// v2: the unit vocabulary.
-/// v3: the contract-level shadow rows, taken out of the contract file; uid caps sorted by uid.
-/// v4: the shadow command rows of the variant, from the namespace files.
-/// @version 4
-/// @req REQ-ING-TIV-002
-/// @req REQ-ING-RNG-001
-/// @req REQ-ING-SHD-002
-/// @req REQ-ING-CMD-001
 fn load(contract_path: &Path, variant: Option<&str>) -> Result<Loaded, String> {
     let base = contract_path.parent().unwrap_or(Path::new("."));
     let text = read(contract_path)?;
@@ -269,9 +210,6 @@ fn load(contract_path: &Path, variant: Option<&str>) -> Result<Loaded, String> {
 
 /// Parse every `.toml` of the namespace directory `dir` (relative to `base`); their bytes join
 /// the hash inputs under their relative paths.
-///
-/// @version 1
-/// @req REQ-ING-TIV-002
 fn load_namespaces(
     base: &Path,
     dir: &str,
@@ -292,9 +230,6 @@ fn load_namespaces(
 }
 
 /// The unit vocabulary `rel` (relative to `base`), when named; its bytes join the hash inputs.
-///
-/// @version 1
-/// @req REQ-ING-RNG-001
 fn load_units(
     base: &Path,
     rel: Option<&str>,
@@ -311,9 +246,6 @@ fn load_units(
 }
 
 /// The sorted `.toml` files of `dir`.
-///
-/// @version 1
-/// @req REQ-ING-TIV-002
 fn namespace_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
     let entries = std::fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let mut paths: Vec<PathBuf> = entries
@@ -328,25 +260,16 @@ fn namespace_files(dir: &Path) -> Result<Vec<PathBuf>, String> {
 }
 
 /// Read a file, naming it in the error.
-///
-/// @version 1
-/// @req REQ-ING-TIV-002
 fn read(path: &Path) -> Result<String, String> {
     std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// Parse TOML into `T`, naming the file in the error.
-///
-/// @version 1
-/// @req REQ-ING-TIV-002
 fn parse<T: serde::de::DeserializeOwned>(path: &Path, text: &str) -> Result<T, String> {
     toml::from_str(text).map_err(|e| format!("{}: {e}", path.display()))
 }
 
 /// The file's name, for the model hash.
-///
-/// @version 1
-/// @req REQ-ING-TIV-013
 fn file_name(path: &Path) -> String {
     path.file_name()
         .unwrap_or_default()
@@ -356,9 +279,6 @@ fn file_name(path: &Path) -> String {
 
 /// Model hash (diagnostic): SHA-256 over every input as `path 0x00 u64le(len) bytes`, in path
 /// order, then `0x00 variant`.
-///
-/// @version 1
-/// @req REQ-ING-TIV-013
 pub fn model_hash(files: &[(String, Vec<u8>)], variant: &str) -> String {
     let mut hasher = Sha256::new();
     for (path, bytes) in files {
@@ -373,25 +293,11 @@ pub fn model_hash(files: &[(String, Vec<u8>)], variant: &str) -> String {
 }
 
 /// Lower-case hex of `bytes`.
-///
-/// @version 1
-/// @req REQ-ING-TIV-013
 pub fn hex(bytes: &[u8]) -> String {
     bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// Every key of the model (declared and command-generated), sorted by ID, and the commands.
-///
-/// v2: each namespace's enums are resolved once, for the variant.
-/// v3: keys see the unit vocabulary.
-/// v4: keys and commands limited to other variants are left out.
-/// v5: and every resolved enum, by `namespace::name`.
-/// @version 5
-/// @req REQ-ING-PRS-001
-/// @req REQ-ING-TIV-003
-/// @req REQ-ING-TIV-005
-/// @req REQ-ING-TIV-016
-/// @req REQ-ING-TOP-001
 fn collect_keys(
     loaded: &Loaded,
     variant: Option<&str>,
@@ -424,12 +330,6 @@ fn collect_keys(
 }
 
 /// The keys and commands of one class that exist on the context's variant.
-///
-/// v2: each command's outcome enum.
-/// @version 2
-/// @req REQ-ING-TIV-003
-/// @req REQ-ING-PRS-001
-/// @req REQ-ING-TIV-018
 fn class_keys(
     ctx: &ClassCtx,
     (keys, commands): (&mut Vec<Key>, &mut Vec<Command>),
@@ -447,9 +347,6 @@ fn class_keys(
 }
 
 /// The path of every key the model declares, on any variant (command keys included).
-///
-/// @version 1
-/// @req REQ-ING-PRS-001
 fn declared_paths(loaded: &Loaded) -> BTreeSet<String> {
     let mut paths = BTreeSet::new();
     for ns in &loaded.namespaces {
@@ -465,11 +362,6 @@ fn declared_paths(loaded: &Loaded) -> BTreeSet<String> {
 }
 /// Whether a key, command or shadow command row limited to `only` exists on `variant` (the base
 /// has every one).
-///
-/// v2: visible to the shadow rows.
-/// @version 2
-/// @req REQ-ING-PRS-001
-/// @req REQ-ING-CMD-001
 pub(super) fn present_on(only: Option<&[String]>, variant: Option<&str>) -> bool {
     match (only, variant) {
         (Some(list), Some(v)) => list.iter().any(|x| x == v),
@@ -478,11 +370,6 @@ pub(super) fn present_on(only: Option<&[String]>, variant: Option<&str>) -> bool
 }
 
 /// Whether two variant lists share a variant (absent: every variant).
-///
-/// v2: moved from the command rows, shared with the shadow paths.
-/// @version 2
-/// @req REQ-ING-CMD-001
-/// @req REQ-ING-SHD-004
 pub(super) fn variants_overlap(a: Option<&[String]>, b: Option<&[String]>) -> bool {
     match (a, b) {
         (Some(x), Some(y)) => x.iter().any(|v| y.contains(v)),
@@ -491,13 +378,6 @@ pub(super) fn variants_overlap(a: Option<&[String]>, b: Option<&[String]>) -> bo
 }
 
 /// The `dmt_commands` row of a command type.
-///
-/// v2: and why it is internal.
-/// v3: and its resolved outcome enum.
-/// @version 3
-/// @req REQ-ING-TIV-005
-/// @req REQ-ING-CMD-001
-/// @req REQ-ING-TIV-018
 fn command_row(def: &CommandDef, keys: &[Key; 3], outcome: Option<ResolvedEnum>) -> Command {
     Command {
         path: keys[0]
@@ -520,33 +400,21 @@ fn command_row(def: &CommandDef, keys: &[Key; 3], outcome: Option<ResolvedEnum>)
 impl Tables {
     /// Whether these are the base tables of a model that declares variants: the all-variants
     /// view, whose per-variant checks are left to each variant's own pass.
-    ///
-    /// @version 1
-    /// @req REQ-ING-SHD-004
     pub fn all_variants_view(&self) -> bool {
         self.variant.is_empty() && !self.variants.is_empty()
     }
 
     /// Index of the key with path `path`.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-003
     pub fn key_index(&self, path: &str) -> Option<usize> {
         self.keys.iter().position(|k| k.path == path)
     }
 
     /// Index of the principal named `name`.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-006
     pub fn principal_index(&self, name: &str) -> Option<usize> {
         self.principals.iter().position(|p| p.name == name)
     }
 
     /// The key ID mapped to each well-known role, `0` when unmapped.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-009
     pub fn wk(&self) -> [u32; WK_RULES.len()] {
         let mut ids = [0u32; WK_RULES.len()];
         for key in &self.keys {
@@ -558,18 +426,12 @@ impl Tables {
     }
 
     /// The key ID behind an optional key path, `0` when absent or unknown.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-009
     pub fn id_of(&self, path: Option<&str>) -> u32 {
         path.and_then(|p| self.key_index(p))
             .map_or(0, |i| self.keys[i].id)
     }
 
     /// Whether `principal` may write the key at `index`.
-    ///
-    /// @version 1
-    /// @req REQ-ING-TIV-011
     pub fn writes(&self, principal: usize, index: usize) -> bool {
         self.rights[principal][index] & rights::WRITE != 0
     }

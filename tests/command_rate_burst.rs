@@ -21,7 +21,6 @@ const MAP_EDIT_KEYS: [&str; 3] = [
 ];
 
 /// @brief The (rate_per_day, rate_burst) contract.json gives the key at `path` in `gen`.
-/// @version 1
 fn rate(gen: &Path, path: &str) -> (u64, u64) {
     let k = key_json(gen, path);
     (
@@ -31,7 +30,6 @@ fn rate(gen: &Path, path: &str) -> (u64, u64) {
 }
 
 /// @brief Generate the 1.1 model with `edits` into `dir/gen` for `variant`; (success, stderr).
-/// @version 1
 fn generate_edited(dir: &Path, edits: &[(&str, &str, &str)], variant: &str) -> (bool, String) {
     edited_copy("v1_1", &dir.join("model"), edits);
     let contract = dir.join("model/contract.toml");

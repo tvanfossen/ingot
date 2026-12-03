@@ -12,31 +12,17 @@ use std::path::Path;
 use tera::{Context, Tera};
 
 /// `0x%08XU`, the form every ID takes in the tables.
-///
-/// v2: shared with the SDKs and the contract-mode event lists.
-/// @version 2
-/// @req REQ-ING-TIV-009
-/// @req REQ-ING-SDK-001
-/// @req REQ-ING-EVT-004
 pub(super) fn id(value: u32) -> String {
     format!("{value:#010X}U")
 }
 
 /// A C initialiser `{ a, b, ... }` of byte values.
-///
-/// @version 1
-/// @req REQ-ING-TIV-009
 fn bytes(values: &[u8]) -> String {
     let list: Vec<String> = values.iter().map(|b| format!("{b:#04x}U")).collect();
     format!("{{ {} }}", list.join(", "))
 }
 
 /// A C string literal, or `NULL`.
-///
-/// v2: shared with the shadow tables.
-/// @version 2
-/// @req REQ-ING-TIV-009
-/// @req REQ-ING-DSH-001
 pub(super) fn c_string(text: Option<&str>) -> String {
     text.map_or("NULL".to_string(), |t| {
         format!("\"{}\"", t.replace('\\', "\\\\").replace('"', "\\\""))
@@ -44,11 +30,6 @@ pub(super) fn c_string(text: Option<&str>) -> String {
 }
 
 /// The `dmt_keys` rows and the default blob.
-///
-/// v2: the interval comes from Key::effective_deferred_ms, shared with contract.json.
-/// @version 2
-/// @req REQ-ING-TIV-003
-/// @req REQ-ING-TIV-004
 fn key_rows(tables: &Tables) -> (Vec<String>, Vec<u8>) {
     let mut blob = Vec::new();
     let rows = tables
@@ -71,10 +52,6 @@ fn key_rows(tables: &Tables) -> (Vec<String>, Vec<u8>) {
 }
 
 /// The `dmt_principals` rows.
-///
-/// @version 1
-/// @req REQ-ING-TIV-006
-/// @req REQ-ING-TIV-007
 fn principal_rows(tables: &Tables) -> Vec<String> {
     (0..tables.principals.len())
         .map(|i| {
@@ -92,10 +69,6 @@ fn principal_rows(tables: &Tables) -> Vec<String> {
 }
 
 /// `dmt_principal_names`: every principal's declared name, in table order.
-///
-/// v2: every principal (sub-consumers, UART and in-process ones too), never `NULL`.
-/// @version 2
-/// @req REQ-ING-TIV-006
 fn principal_names(tables: &Tables) -> Vec<String> {
     tables
         .principals
@@ -105,10 +78,6 @@ fn principal_names(tables: &Tables) -> Vec<String> {
 }
 
 /// The `dmt_commands` rows.
-///
-/// v2: a core-answered command's owner is `DMT_OWNER_CORE`.
-/// @version 2
-/// @req REQ-ING-TIV-005
 fn command_rows(tables: &Tables) -> Vec<String> {
     tables
         .commands
@@ -134,9 +103,6 @@ fn command_rows(tables: &Tables) -> Vec<String> {
 }
 
 /// The `dmt_uid_caps` rows (one zero row when there are none, so the array is never empty).
-///
-/// @version 1
-/// @req REQ-ING-TIV-006
 fn uid_cap_rows(tables: &Tables) -> Vec<String> {
     let rows: Vec<String> = tables
         .uid_caps
@@ -157,10 +123,6 @@ fn uid_cap_rows(tables: &Tables) -> Vec<String> {
 
 /// The rendering context of the two table files.
 ///
-/// v2: the log streams.
-/// @version 2
-/// @req REQ-ING-TIV-009
-/// @req REQ-ING-LOG-001
 /// @return the context.
 pub fn context(tables: &Tables, commit: &str) -> Context {
     let mut ctx = Context::new();
@@ -173,11 +135,6 @@ pub fn context(tables: &Tables, commit: &str) -> Context {
 }
 
 /// Contract version, table interface version, variant and provenance.
-///
-/// v2: the table interface version, from types::TIV.
-/// @version 2
-/// @req REQ-ING-TIV-009
-/// @req REQ-ING-TIV-013
 fn insert_header(ctx: &mut Context, tables: &Tables, commit: &str) {
     ctx.insert("tiv", super::types::TIV);
     ctx.insert("name", &c_string(Some(&tables.name)));
@@ -191,9 +148,6 @@ fn insert_header(ctx: &mut Context, tables: &Tables, commit: &str) {
 }
 
 /// The default blob's initialiser; one zero byte when empty, so the array is never empty.
-///
-/// @version 1
-/// @req REQ-ING-TIV-004
 fn blob_initialiser(blob: &[u8]) -> String {
     if blob.is_empty() {
         "{ 0U }".to_string()
@@ -203,9 +157,6 @@ fn blob_initialiser(blob: &[u8]) -> String {
 }
 
 /// Keys, defaults, reserved IDs, commands and well-known roles.
-///
-/// @version 1
-/// @req REQ-ING-TIV-009
 fn insert_keys(ctx: &mut Context, tables: &Tables) {
     let (keys, blob) = key_rows(tables);
     let reserved: Vec<String> = tables.reserved.iter().map(|r| id(*r)).collect();
@@ -219,9 +170,6 @@ fn insert_keys(ctx: &mut Context, tables: &Tables) {
 }
 
 /// Principals, their names, caps, rights and digests.
-///
-/// @version 1
-/// @req REQ-ING-TIV-009
 fn insert_principals(ctx: &mut Context, tables: &Tables) {
     let rights: Vec<String> = tables.rights.iter().map(|r| bytes(&pack(r))).collect();
     ctx.insert("principals", &principal_rows(tables));
@@ -233,9 +181,6 @@ fn insert_principals(ctx: &mut Context, tables: &Tables) {
 }
 
 /// Staging and in-process budgets (in-process ones are 0 without an INPROC principal).
-///
-/// @version 1
-/// @req REQ-ING-TIV-007
 fn insert_bounds(ctx: &mut Context, tables: &Tables) {
     let inproc = tables.principals.iter().any(|p| p.kind == Kind::Inproc);
     let only_inproc = |bytes: u32| if inproc { bytes } else { 0 };
@@ -252,9 +197,6 @@ fn insert_bounds(ctx: &mut Context, tables: &Tables) {
 
 /// The log streams, their names and the `[bounds]` log budgets (0 when undeclared). The table
 /// is runtime configuration and enters no digest.
-///
-/// @version 1
-/// @req REQ-ING-LOG-001
 fn insert_logs(ctx: &mut Context, tables: &Tables) {
     let b = &tables.bounds;
     ctx.insert("num_log_streams", &log_streams::streams(tables).count());
@@ -268,9 +210,6 @@ fn insert_logs(ctx: &mut Context, tables: &Tables) {
 }
 
 /// `dmt_digest` rows: per principal, one 32-byte initialiser per minor.
-///
-/// @version 1
-/// @req REQ-ING-TIV-008
 fn digest_rows(tables: &Tables) -> Vec<String> {
     digests(tables)
         .iter()
@@ -282,9 +221,6 @@ fn digest_rows(tables: &Tables) -> Vec<String> {
 }
 
 /// Write `dmt_tables.h` and `dmt_tables.c` into `output_dir`.
-///
-/// @version 1
-/// @req REQ-ING-TIV-009
 pub fn write(
     tera: &Tera,
     tables: &Tables,

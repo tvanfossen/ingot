@@ -25,7 +25,7 @@
 
 FSM_INITIAL_STATE(DummyFsm, DummyFsm)
 
-/** @brief A consumer's (key id, event type) pair. @version 1 */
+/** @brief A consumer's (key id, event type) pair. */
 template<std::uint32_t Id, class E>
 struct KeyEvent
 {
@@ -33,7 +33,7 @@ struct KeyEvent
     using event = E;
 };
 
-/** @brief A consumer's list: counts its entries and checks each is a tinyfsm event. @version 1 */
+/** @brief A consumer's list: counts its entries and checks each is a tinyfsm event. */
 template<class... KE>
 struct KeyList;
 
@@ -59,7 +59,6 @@ static_assert(Keys::all_events, "every dm_event_list entry must name a tinyfsm e
 
 /**
  * @brief   Check dm_key_has_event() on one key of each kind from examples/full.toml.
- * @version 1
  * @return  0 when every answer is right, 1 otherwise.
  */
 static int check_has_event(void)
@@ -79,7 +78,6 @@ static int check_has_event(void)
 
 /**
  * @brief   Start the FSM list, drive the dispatch seam once, then check the predicate.
- * @version 2
  * @return  process exit status: 0 on success.
  */
 int main(void)

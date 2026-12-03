@@ -25,11 +25,6 @@ pub struct EnumConstant {
 
 /// `DMT_E_<PATH>_<VALUE>` in upper case, each dot and each `::` an underscore (`path`: a key or
 /// command path, or a `namespace::enum` reference).
-///
-/// v2: a `namespace::enum` reference.
-/// @version 2
-/// @req REQ-ING-TIV-017
-/// @req REQ-ING-TOP-008
 fn name_of(path: &str, value: &str) -> String {
     let path = path.replace("::", "_").replace('.', "_");
     format!("DMT_E_{path}_{value}").to_uppercase()
@@ -37,9 +32,6 @@ fn name_of(path: &str, value: &str) -> String {
 
 /// Every enum a var of the tables' topics names, as the variant resolves it, by its
 /// `namespace::enum` reference (an undefined one is left out: the topic check refuses it).
-///
-/// @version 1
-/// @req REQ-ING-TOP-008
 pub fn var_enums(tables: &Tables) -> BTreeMap<&str, &ResolvedEnum> {
     let vars = tables.shadow.topics.iter().flat_map(|t| &t.vars);
     vars.filter_map(|v| v.enum_ref.as_deref())
@@ -50,12 +42,6 @@ pub fn var_enums(tables: &Tables) -> BTreeMap<&str, &ResolvedEnum> {
 /// Every enum a constant is generated for, with the path it is named after: each enum key's
 /// enum and each command's outcome enum at its command key, in key ID order, then each enum a
 /// topic var names, in reference order.
-///
-/// v2: the enums topic vars name, after the keyed ones.
-/// @version 2
-/// @req REQ-ING-TIV-017
-/// @req REQ-ING-TIV-018
-/// @req REQ-ING-TOP-008
 fn sources(tables: &Tables) -> Vec<(&str, &ResolvedEnum)> {
     let keys = tables
         .keys
@@ -73,13 +59,6 @@ fn sources(tables: &Tables) -> Vec<(&str, &ResolvedEnum)> {
 
 /// The constants of every enum key and command outcome, in key ID order, then of every enum a
 /// topic var names, each one's values in code order.
-///
-/// v2: command outcomes, at their command key's ID.
-/// v3: the enums topic vars name.
-/// @version 3
-/// @req REQ-ING-TIV-017
-/// @req REQ-ING-TIV-018
-/// @req REQ-ING-TOP-008
 pub fn enum_constants(tables: &Tables) -> Vec<EnumConstant> {
     let mut all = Vec::new();
     for (path, values) in sources(tables) {
@@ -98,11 +77,6 @@ pub fn enum_constants(tables: &Tables) -> Vec<EnumConstant> {
 }
 
 /// Whether `name` is a C identifier.
-///
-/// v2: shared with the internal row constants.
-/// @version 2
-/// @req REQ-ING-TIV-017
-/// @req REQ-ING-DSH-008
 pub(super) fn c_identifier(name: &str) -> bool {
     let mut chars = name.chars();
     chars
@@ -113,9 +87,6 @@ pub(super) fn c_identifier(name: &str) -> bool {
 
 /// Every constant is a C identifier of at most `NAME_MAX` characters, and no two (key, value)
 /// pairs name one constant.
-///
-/// @version 1
-/// @req REQ-ING-TIV-017
 pub fn check(tables: &Tables, errors: &mut Errors) {
     let mut owner: BTreeMap<String, String> = BTreeMap::new();
     for c in enum_constants(tables) {
@@ -136,13 +107,6 @@ pub fn check(tables: &Tables, errors: &mut Errors) {
 }
 
 /// Write `dmt_constants.h` into `output_dir`.
-///
-/// v2: and the struct value headers.
-/// v3: whether a topic var names an enum.
-/// @version 3
-/// @req REQ-ING-TIV-017
-/// @req REQ-ING-HDR-002
-/// @req REQ-ING-TOP-008
 pub fn write(
     tera: &Tera,
     tables: &Tables,

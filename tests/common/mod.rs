@@ -7,7 +7,6 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// @brief Fresh, uniquely-named temp directory for one test.
-/// @version 1
 pub fn unique_dir(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("ingot_contract_{tag}_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
@@ -16,7 +15,6 @@ pub fn unique_dir(tag: &str) -> PathBuf {
 }
 
 /// @brief Path of a version of the generic model, e.g. `v1_0`.
-/// @version 1
 pub fn model(version: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("examples/contract")
@@ -24,7 +22,6 @@ pub fn model(version: &str) -> PathBuf {
 }
 
 /// @brief Copy directory `from` into `to`, recursively.
-/// @version 1
 pub fn copy_dir(from: &Path, to: &Path) {
     fs::create_dir_all(to).unwrap();
     for entry in fs::read_dir(from).unwrap() {
@@ -39,7 +36,6 @@ pub fn copy_dir(from: &Path, to: &Path) {
 }
 
 /// @brief Run the ingot binary with exactly `args`; returns (success, stderr).
-/// @version 1
 pub fn run_ingot(args: &[&str]) -> (bool, String) {
     let result = Command::new(env!("CARGO_BIN_EXE_ingot"))
         .args(args)
@@ -53,8 +49,6 @@ pub fn run_ingot(args: &[&str]) -> (bool, String) {
 
 /// @brief Run contract mode on `contract` into `out` (variant sku_a unless `extra` names one);
 /// returns (success, stderr).
-/// v2: runs through run_ingot.
-/// @version 2
 pub fn generate(contract: &Path, out: &Path, extra: &[&str]) -> (bool, String) {
     let mut args = vec![
         "--contract",
@@ -71,20 +65,17 @@ pub fn generate(contract: &Path, out: &Path, extra: &[&str]) -> (bool, String) {
 }
 
 /// @brief Generate `version` of the generic model into `out`, asserting success.
-/// @version 1
 pub fn generate_ok(version: &str, out: &Path, extra: &[&str]) {
     let (ok, stderr) = generate(&model(version).join("contract.toml"), out, extra);
     assert!(ok, "{version} must generate:\n{stderr}");
 }
 
 /// @brief The parsed contract.json in `gen`.
-/// @version 1
 pub fn contract_json(gen: &Path) -> serde_json::Value {
     serde_json::from_str(&fs::read_to_string(gen.join("contract.json")).unwrap()).unwrap()
 }
 
 /// @brief The contract.json entry of principal `name`.
-/// @version 1
 pub fn principal(gen: &Path, name: &str) -> serde_json::Value {
     contract_json(gen)["principals"]
         .as_array()
@@ -96,7 +87,6 @@ pub fn principal(gen: &Path, name: &str) -> serde_json::Value {
 }
 
 /// @brief The digests of principal `name` in a generated contract.json.
-/// @version 1
 pub fn digests(gen: &Path, name: &str) -> Vec<String> {
     principal(gen, name)["digests"]
         .as_array()
@@ -107,7 +97,6 @@ pub fn digests(gen: &Path, name: &str) -> Vec<String> {
 }
 
 /// @brief Replace `from` with `to` in `file`, asserting `from` occurs exactly once.
-/// @version 1
 pub fn edit(file: &Path, from: &str, to: &str) {
     let text = fs::read_to_string(file).unwrap();
     assert_eq!(
@@ -121,7 +110,6 @@ pub fn edit(file: &Path, from: &str, to: &str) {
 
 /// @brief Assert `contract` is refused against the contract.json in `previous_out`, with a log
 /// containing `expected`.
-/// @version 1
 pub fn refused_against(contract: &Path, previous_out: &Path, expected: &str) {
     let previous = previous_out.join("contract.json");
     let out = previous_out.with_extension("out");
@@ -135,7 +123,6 @@ pub fn refused_against(contract: &Path, previous_out: &Path, expected: &str) {
 }
 
 /// @brief The rights cell of principal `name` on key `path` in a contract.json ("" for none).
-/// @version 1
 pub fn right(gen: &Path, name: &str, path: &str) -> String {
     contract_json(gen)["rights"][name][path]
         .as_str()
@@ -144,7 +131,6 @@ pub fn right(gen: &Path, name: &str, path: &str) -> String {
 }
 
 /// @brief The contract.json entry of the key at `path`.
-/// @version 1
 pub fn key_json(gen: &Path, path: &str) -> serde_json::Value {
     contract_json(gen)["keys"]
         .as_array()
@@ -156,7 +142,6 @@ pub fn key_json(gen: &Path, path: &str) -> serde_json::Value {
 }
 
 /// @brief Copy `version` of the generic model into `dir` and apply `edits` (file, from, to).
-/// @version 1
 pub fn edited_copy(version: &str, dir: &Path, edits: &[(&str, &str, &str)]) {
     copy_dir(&model(version), dir);
     for (file, from, to) in edits {
@@ -166,8 +151,6 @@ pub fn edited_copy(version: &str, dir: &Path, edits: &[(&str, &str, &str)]) {
 
 /// @brief Assert two generations have the same store tables (dmt_types.h, dmt_tables.c, and
 /// dmt_tables.h apart from the model hash) and the same digests for every principal.
-/// v2: shared by the test crates; dmt_types.h too.
-/// @version 2
 pub fn assert_same_store_tables(a: &Path, b: &Path) {
     let read = |d: &Path, f: &str| fs::read_to_string(d.join(f)).unwrap();
     assert_eq!(read(a, "dmt_types.h"), read(b, "dmt_types.h"));
@@ -189,8 +172,6 @@ pub fn assert_same_store_tables(a: &Path, b: &Path) {
 }
 
 /// @brief Run `cc` (or `c++`) with `args`, asserting success.
-/// v2: shared by the test crates.
-/// @version 2
 pub fn compile(cc: &str, args: &[&str]) {
     let out = Command::new(cc)
         .args(args)
@@ -204,7 +185,6 @@ pub fn compile(cc: &str, args: &[&str]) {
 }
 
 /// @brief The `DSH_INTERNAL_*` defines of dsh_tables.h in `gen`, as (name, value) in order.
-/// @version 1
 pub fn internal_defines(gen: &Path) -> Vec<(String, String)> {
     let h = fs::read_to_string(gen.join("dsh_tables.h")).unwrap();
     h.lines()
@@ -220,7 +200,6 @@ pub fn internal_defines(gen: &Path) -> Vec<(String, String)> {
 /// @brief Write `dsh_internal_list.h` into `gen` for check_dsh.c: `DSH_INTERNAL_LIST`, one
 /// `X(name)` per `DSH_INTERNAL_*` define of dsh_tables.h, so the walk can check each constant
 /// it names against the command rows.
-/// @version 1
 fn write_internal_list(gen: &Path) {
     let items: String = internal_defines(gen)
         .iter()
@@ -236,7 +215,6 @@ fn write_internal_list(gen: &Path) {
 /// @brief Build check_dsh.c against the shadow tables in `gen` as strict C11 and run it;
 /// whether the walk finds the tables consistent. The internal row constants of dsh_tables.h are
 /// listed for it (`write_internal_list`).
-/// @version 1
 pub fn dsh_walk_passes(gen: &Path) -> bool {
     write_internal_list(gen);
     let check = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/dsh/check_dsh.c");
@@ -263,9 +241,6 @@ pub fn dsh_walk_passes(gen: &Path) -> bool {
 
 /// @brief Walk the shadow tables in `gen` in C (`dsh_walk_passes`), asserting they are
 /// consistent; and include the header from C++.
-/// v2: shared by the test crates (was compile_and_walk in the shadow table tests).
-/// v3: the walk is `dsh_walk_passes`.
-/// @version 3
 pub fn walk_dsh_tables(gen: &Path) {
     assert!(dsh_walk_passes(gen), "check_dsh");
     let include = format!("-I{}", gen.display());

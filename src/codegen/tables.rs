@@ -14,8 +14,6 @@ pub const TYPES_HEADERS: [(&str, &str); 2] =
 /// The context of the fixed headers: the interface constants ingot's own checks use, so a header
 /// states the same number the check does and there is no second copy of it.
 ///
-/// @version 1
-/// @req REQ-ING-LOG-011
 /// @return the context `dmt_types.h` and `dsh_types.h` are rendered with.
 fn types_context() -> Context {
     let mut ctx = Context::new();
@@ -24,13 +22,6 @@ fn types_context() -> Context {
 }
 
 /// Write the fixed interface headers into `output_dir`, creating the directory.
-///
-/// v2: `dsh_types.h` too.
-/// v3: rendered with the interface constants (types_context).
-/// @version 3
-/// @req REQ-ING-TIV-001
-/// @req REQ-ING-DSH-001
-/// @req REQ-ING-LOG-011
 pub fn write_table_types(tera: &Tera, output_dir: &Path) -> Result<(), Box<dyn std::error::Error>> {
     std::fs::create_dir_all(output_dir)?;
     let ctx = types_context();
@@ -46,7 +37,6 @@ mod tests {
     use super::*;
 
     /// @brief dmt_types.h rendered from the embedded templates with `ctx`.
-    /// @version 1
     /// @return the header text.
     fn render_types(ctx: &Context) -> String {
         crate::codegen::templates::load(None)

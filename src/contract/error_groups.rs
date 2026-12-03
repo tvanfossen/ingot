@@ -20,9 +20,6 @@ pub struct ErrorGroup {
 }
 
 /// The groups as `variant` sees them (its wire base where it overrides one).
-///
-/// @version 1
-/// @req REQ-ING-ERR-001
 pub fn resolve(defs: &[ErrorGroupDef], variant: Option<&str>) -> Vec<ErrorGroup> {
     defs.iter()
         .map(|d| ErrorGroup {
@@ -41,9 +38,6 @@ pub fn resolve(defs: &[ErrorGroupDef], variant: Option<&str>) -> Vec<ErrorGroup>
 }
 
 /// Every error group and error key of the tables' variant.
-///
-/// @version 1
-/// @req REQ-ING-ERR-001
 pub fn check(tables: &Tables, errors: &mut Errors) {
     groups(tables, errors);
     let mut taken = BTreeSet::new();
@@ -67,9 +61,6 @@ pub fn check(tables: &Tables, errors: &mut Errors) {
 }
 
 /// Group widths, sentinels, writers and non-overlapping wire-id ranges.
-///
-/// @version 1
-/// @req REQ-ING-ERR-001
 fn groups(tables: &Tables, errors: &mut Errors) {
     let mut ids = BTreeSet::new();
     for g in &tables.error_groups {
@@ -100,9 +91,6 @@ fn groups(tables: &Tables, errors: &mut Errors) {
 
 /// One error key: a bool STATE key on a free bit below the width, written by the group's
 /// writer only.
-///
-/// @version 1
-/// @req REQ-ING-ERR-001
 fn error_key(tables: &Tables, g: &ErrorGroup, k: usize, key: &Key, errors: &mut Errors) {
     let bit = key.error.as_ref().map_or(0, |e| e.bit);
     let mut refuse = |why: String| errors.push(format!("{}: {why}", key.path));

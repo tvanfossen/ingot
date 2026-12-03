@@ -13,7 +13,6 @@ use std::process::Command;
 const LIST: &str = "dm_key_event_list.hpp";
 
 /// @brief Create a fresh, uniquely-named temp directory for one test.
-/// @version 1
 fn unique_dir(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("ingot_evlist_{tag}_{}", std::process::id()));
     let _ = fs::remove_dir_all(&dir);
@@ -22,7 +21,6 @@ fn unique_dir(tag: &str) -> PathBuf {
 }
 
 /// @brief Run ingot on `model` into `out` with `--emit-tinyfsm`, asserting success.
-/// @version 1
 ///
 /// CWD is the crate root under `cargo test`, so `templates/` resolves.
 fn run_ingot_tinyfsm(model: &str, out: &Path) {
@@ -41,13 +39,11 @@ fn run_ingot_tinyfsm(model: &str, out: &Path) {
 }
 
 /// @brief Read a generated file, panicking with its path on failure.
-/// @version 1
 fn read(path: &Path) -> String {
     fs::read_to_string(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
 }
 
 /// @brief `(key define, event struct)` pairs, in order, from the emitted list's `KE<...>` rows.
-/// @version 1
 fn list_pairs(hpp: &str) -> Vec<(String, String)> {
     hpp.lines()
         .filter_map(|l| l.trim().strip_prefix("KE<"))
@@ -60,7 +56,6 @@ fn list_pairs(hpp: &str) -> Vec<(String, String)> {
 }
 
 /// @brief Event struct names, in order, from `dm_key_events.hpp`.
-/// @version 1
 fn event_structs(hpp: &str) -> Vec<String> {
     hpp.lines()
         .filter_map(|l| l.strip_prefix("struct "))

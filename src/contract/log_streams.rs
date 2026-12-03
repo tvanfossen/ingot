@@ -25,8 +25,6 @@ pub struct LogStream {
 /// The stream name of `def` on principal `principal`: the declared one, else the principal's
 /// name with each dot an underscore.
 ///
-/// @version 1
-/// @req REQ-ING-LOG-001
 /// @return the name.
 pub fn stream_name(principal: &str, def: &LogDef) -> String {
     def.name
@@ -36,9 +34,6 @@ pub fn stream_name(principal: &str, def: &LogDef) -> String {
 
 /// Resolve principal `principal`'s log declaration; a malformed introduced_in is refused.
 ///
-/// @version 1
-/// @req REQ-ING-LOG-001
-/// @req REQ-ING-LOG-004
 /// @return the stream.
 pub fn resolve(principal: &str, def: LogDef, errors: &mut Errors) -> LogStream {
     let name = stream_name(principal, &def);
@@ -56,10 +51,6 @@ pub fn resolve(principal: &str, def: LogDef, errors: &mut Errors) -> LogStream {
 /// Every (where, variant) the log declarations name, the core's (`core`) and the principals',
 /// for the declared-variant check.
 ///
-/// v2: the core's declaration too.
-/// @version 2
-/// @req REQ-ING-LOG-004
-/// @req REQ-ING-LOG-006
 /// @return the pairs.
 pub fn variant_uses(principals: &[PrincipalDef], core: Option<&LogDef>) -> Vec<(String, String)> {
     let declared = principals
@@ -80,8 +71,6 @@ pub fn variant_uses(principals: &[PrincipalDef], core: Option<&LogDef>) -> Vec<(
 impl LogStream {
     /// The boot backing on `variant` (`""`: the base).
     ///
-    /// @version 1
-    /// @req REQ-ING-LOG-001
     /// @return the backing.
     pub fn backing(&self, variant: &str) -> Backing {
         let by = self.def.backing_by_variant.get(variant);
@@ -90,8 +79,6 @@ impl LogStream {
 
     /// The allowed-backing mask on `variant` (`1 << code` each; off always set).
     ///
-    /// @version 1
-    /// @req REQ-ING-LOG-001
     /// @return the mask.
     pub fn allowed(&self, variant: &str) -> u8 {
         let declared = self
@@ -108,8 +95,6 @@ impl LogStream {
 
     /// Whether `variant` allows a backing other than off.
     ///
-    /// @version 1
-    /// @req REQ-ING-LOG-002
     /// @return true when the stream may be enabled.
     pub fn may_enable(&self, variant: &str) -> bool {
         self.allowed(variant) & !(1 << Backing::Off.code()) != 0
@@ -117,8 +102,6 @@ impl LogStream {
 
     /// Whether `variant` allows a flash backing.
     ///
-    /// @version 1
-    /// @req REQ-ING-LOG-003
     /// @return true when the stream may write flash.
     pub fn may_flash(&self, variant: &str) -> bool {
         let allowed = self.allowed(variant);
@@ -129,8 +112,6 @@ impl LogStream {
 
     /// Whether any of `variants` (none declared: the base) allows a flash backing.
     ///
-    /// @version 1
-    /// @req REQ-ING-LOG-009
     /// @return true when the stream may write flash somewhere.
     pub fn may_flash_on_any(&self, variants: &[String]) -> bool {
         if variants.is_empty() {
@@ -142,8 +123,6 @@ impl LogStream {
 
     /// The level masks (RAM, file).
     ///
-    /// @version 1
-    /// @req REQ-ING-LOG-001
     /// @return (ram, file).
     pub fn levels(&self) -> (u16, u16) {
         (
@@ -156,10 +135,6 @@ impl LogStream {
 /// Every log stream of `tables` with its principal's index: the core's first (no index), then
 /// the principals' in principal table order.
 ///
-/// v2: the core's stream first.
-/// @version 2
-/// @req REQ-ING-LOG-001
-/// @req REQ-ING-LOG-006
 /// @return the (principal index, stream) pairs.
 pub fn streams(tables: &Tables) -> impl Iterator<Item = (Option<usize>, &LogStream)> {
     let core = tables.core_log.iter().map(|s| (None, s));
@@ -169,10 +144,6 @@ pub fn streams(tables: &Tables) -> impl Iterator<Item = (Option<usize>, &LogStre
 
 /// The `dmt_log_streams` rows (one zero row when there are none, so the array is never empty).
 ///
-/// v2: the state key.
-/// @version 2
-/// @req REQ-ING-LOG-001
-/// @req REQ-ING-LOG-007
 /// @return the C initialisers.
 pub fn rows(tables: &Tables) -> Vec<String> {
     let rows: Vec<String> = streams(tables).map(|(p, s)| row(tables, p, s)).collect();
@@ -189,11 +160,6 @@ pub fn rows(tables: &Tables) -> Vec<String> {
 /// One `dmt_log_streams` row of stream `s` of principal `p` (`None`: the core's stream), for
 /// the tables' variant.
 ///
-/// v2: the state key, and the core's principal value.
-/// @version 2
-/// @req REQ-ING-LOG-001
-/// @req REQ-ING-LOG-006
-/// @req REQ-ING-LOG-007
 /// @return the C initialiser.
 fn row(tables: &Tables, p: Option<usize>, s: &LogStream) -> String {
     let d = &s.def;
@@ -212,8 +178,6 @@ fn row(tables: &Tables, p: Option<usize>, s: &LogStream) -> String {
 
 /// `dmt_log_stream_names`: each stream's name in row order (`NULL` when there are none).
 ///
-/// @version 1
-/// @req REQ-ING-LOG-001
 /// @return the C string literals.
 pub fn names(tables: &Tables) -> Vec<String> {
     let names: Vec<String> = streams(tables)
@@ -252,8 +216,6 @@ pub struct LogStreamJson {
 
 /// Every log stream of `tables` for contract.json.
 ///
-/// @version 1
-/// @req REQ-ING-LOG-005
 /// @return the entries.
 pub fn json(tables: &Tables) -> Vec<LogStreamJson> {
     streams(tables)
@@ -263,11 +225,6 @@ pub fn json(tables: &Tables) -> Vec<LogStreamJson> {
 
 /// The contract.json entry of stream `s` of principal `p` (`None`: the core's stream).
 ///
-/// v2: the state key; no principal for the core's stream.
-/// @version 2
-/// @req REQ-ING-LOG-005
-/// @req REQ-ING-LOG-006
-/// @req REQ-ING-LOG-007
 /// @return the entry.
 fn stream_json(tables: &Tables, p: Option<usize>, s: &LogStream) -> LogStreamJson {
     let (d, v) = (&s.def, &tables.variant);
@@ -301,7 +258,6 @@ mod tests {
     use super::*;
 
     /// @brief A stream from the log fields `extra`, with its keys and version filled in.
-    /// @version 1
     fn stream(extra: &str) -> LogStream {
         let text = format!(
             "{extra}\nctl_key = \"a.b.c\"\ndrop_counter_key = \"a.b.d\"\nstate_key = \"a.b.e\"\nintroduced_in = \"1.0\""

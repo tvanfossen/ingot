@@ -9,9 +9,6 @@ use super::Pools;
 
 /// One member's row: its key's value (the member's form and unknown rule, nothing else of the
 /// key's shadow mapping) or its constant's JSON text.
-///
-/// @version 1
-/// @req REQ-ING-TOP-003
 fn member(tables: &Tables, r: &PayloadRow, hash: &str, pools: &mut Pools) -> String {
     match key_of(tables, r) {
         Some(k) => {
@@ -42,9 +39,6 @@ fn member(tables: &Tables, r: &PayloadRow, hash: &str, pools: &mut Pools) -> Str
 
 /// The `dtp_payload` rows, and each topic's `.payload_first` / `.payload_count` in topic
 /// order.
-///
-/// @version 1
-/// @req REQ-ING-TOP-003
 pub fn rows(tables: &Tables, hash: &str, pools: &mut Pools) -> (Vec<String>, Vec<String>) {
     let mut rows = Vec::new();
     let mut slices = Vec::new();

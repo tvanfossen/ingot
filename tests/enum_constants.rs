@@ -10,7 +10,6 @@ use std::path::Path;
 use std::process::Command;
 
 /// @brief The `#define` lines of dmt_constants.h in `gen`, without the guard.
-/// @version 1
 fn defines(gen: &Path) -> Vec<String> {
     let h = fs::read_to_string(gen.join("dmt_constants.h")).unwrap();
     h.lines()
@@ -21,8 +20,6 @@ fn defines(gen: &Path) -> Vec<String> {
 
 /// @brief Compile a file that includes dmt_constants.h in `gen` and uses a key constant and a
 /// command outcome constant, as strict C11 and as C++.
-/// v2: and an outcome constant.
-/// @version 2
 fn compiles(gen: &Path) {
     let header = gen.join("use_constants.c");
     let body =
@@ -103,7 +100,6 @@ fn a_key_s_constants_are_in_code_order() {
 const OUTCOME: &str = "outcome = \"drive_outcome\"\n";
 
 /// @brief The defines of `gen` whose name starts with `prefix`.
-/// @version 1
 fn defines_of(gen: &Path, prefix: &str) -> Vec<String> {
     let prefix = format!("#define {prefix}");
     defines(gen)

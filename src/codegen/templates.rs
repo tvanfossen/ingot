@@ -135,9 +135,6 @@ const EMBEDDED: &[(&str, &str)] = &[
 ];
 
 /// Load the templates: the embedded set, or every file in `dir` when one is given.
-///
-/// @version 1
-/// @req REQ-ING-CLI-002
 pub fn load(dir: Option<&Path>) -> Result<Tera, Box<dyn std::error::Error>> {
     match dir {
         Some(dir) => from_dir(dir),
@@ -149,9 +146,6 @@ pub fn load(dir: Option<&Path>) -> Result<Tera, Box<dyn std::error::Error>> {
 /// directory on upstream ingot's search path with every template it lacks taken from the
 /// embedded set, else the embedded set.
 ///
-/// v2: a searched directory is completed from the embedded set.
-/// @version 2
-/// @req REQ-ING-CLI-002
 /// @return the loaded templates, or the error of an explicit directory that does not exist
 pub fn load_searching(dir: Option<&Path>) -> Result<Tera, Box<dyn std::error::Error>> {
     if let Some(dir) = dir {
@@ -176,8 +170,6 @@ pub fn load_searching(dir: Option<&Path>) -> Result<Tera, Box<dyn std::error::Er
 /// `tera`, loaded from the searched directory `dir`, with each embedded template it lacks
 /// added from the embedded set and named in a warning.
 ///
-/// @version 1
-/// @req REQ-ING-CLI-002
 /// @return the completed templates, or the error of an embedded template that fails to parse
 fn completed(mut tera: Tera, dir: &Path) -> Result<Tera, Box<dyn std::error::Error>> {
     let present: std::collections::HashSet<String> =
@@ -196,8 +188,6 @@ fn completed(mut tera: Tera, dir: &Path) -> Result<Tera, Box<dyn std::error::Err
 /// next to the executable, the FHS share directory beside its bin/, the crate root of a
 /// `target/<profile>/` build, the working directory, and `/usr/share/ingot/templates`.
 ///
-/// @version 1
-/// @req REQ-ING-CLI-002
 /// @return the candidate directories, existing or not
 pub(crate) fn search_dirs(exe_dir: Option<&Path>, cwd: Option<&Path>) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
@@ -217,17 +207,12 @@ pub(crate) fn search_dirs(exe_dir: Option<&Path>, cwd: Option<&Path>) -> Vec<Pat
 
 /// The first of `candidates` that is a directory.
 ///
-/// @version 1
-/// @req REQ-ING-CLI-002
 /// @return that directory, or None when none exists
 fn first_dir(candidates: &[PathBuf]) -> Option<PathBuf> {
     candidates.iter().find(|d| d.is_dir()).cloned()
 }
 
 /// The templates compiled into this binary.
-///
-/// @version 1
-/// @req REQ-ING-CLI-002
 fn embedded() -> Result<Tera, Box<dyn std::error::Error>> {
     let mut tera = Tera::default();
     tera.add_raw_templates(EMBEDDED.iter().copied())?;
@@ -235,9 +220,6 @@ fn embedded() -> Result<Tera, Box<dyn std::error::Error>> {
 }
 
 /// Every file in `dir`, which must exist.
-///
-/// @version 1
-/// @req REQ-ING-CLI-002
 fn from_dir(dir: &Path) -> Result<Tera, Box<dyn std::error::Error>> {
     if !dir.is_dir() {
         return Err(format!(
@@ -313,7 +295,6 @@ mod tests {
     }
 
     /// @brief A searched directory holding `only.h` and its own `dm.h`, completed.
-    /// @version 1
     fn completed_dir() -> Tera {
         let tmp = tempfile::tempdir().unwrap();
         std::fs::write(tmp.path().join("only.h"), "x").unwrap();
