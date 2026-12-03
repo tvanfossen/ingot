@@ -63,4 +63,4 @@ const char *const dmt_log_stream_names[] = {
 {%- endfor %}
 };
 
-const uint8_t dmt_tiv_major_1 = 1u;
+const uint8_t dmt_tiv_major_2 = 2u;

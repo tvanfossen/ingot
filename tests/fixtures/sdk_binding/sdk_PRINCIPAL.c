@@ -10,7 +10,7 @@ _Static_assert(STORE_RUNTIME_MAJOR == DMT_TIV_MAJOR, "runtime and tables share t
 _Static_assert(STORE_RUNTIME_MINOR >= SDK_RUNTIME_MINOR_REQUIRED, "runtime minor too old for this SDK");
 
 /* An SDK built for another TIV major fails to link. */
-const uint8_t *const sdk_{{ p }}_runtime_major = &store_runtime_major_1;
+const uint8_t *const sdk_{{ p }}_runtime_major = &store_runtime_major_2;
 
 static const uint32_t keyset_id[] = { {% if keyset_ids %}{{ keyset_ids | join(sep=", ") }}{% else %}0U{% endif %} };
 static const uint8_t keyset_type[] = { {% if keyset_types %}{{ keyset_types | join(sep=", ") }}{% else %}0u{% endif %} };

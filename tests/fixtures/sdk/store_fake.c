@@ -4,7 +4,7 @@
 
 #include "store_fake.h"
 
-const uint8_t store_runtime_major_1 = 1u;
+const uint8_t store_runtime_major_2 = 2u;
 
 store_fake_t store_fake;
 

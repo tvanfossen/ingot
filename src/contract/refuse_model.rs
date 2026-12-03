@@ -3,7 +3,7 @@
 
 use super::keys::{CmdPart, Errors, Key};
 use super::model::Tables;
-use super::schema::{Kind, Persist};
+use super::schema::{KeyType, Kind, Persist};
 use super::types::{WkRule, OWNER_CORE, WK_RULES};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,13 +13,16 @@ const MAX_CLASS_INDEX: u8 = 31;
 
 /// Run every structural check.
 ///
-/// @version 1
+/// v2: the event key refusals.
+/// @version 2
 /// @req REQ-ING-TIV-010
+/// @req REQ-ING-EVK-001
 pub fn check(tables: &Tables, errors: &mut Errors) {
     layout(tables, errors);
     ids(tables, errors);
     for key in &tables.keys {
         key_attributes(tables, key, errors);
+        event_key(key, errors);
     }
     aliases(tables, errors);
     well_known(tables, errors);
@@ -123,6 +126,35 @@ fn key_attributes(tables: &Tables, key: &Key, errors: &mut Errors) {
     {
         refuse("a reader is not a principal");
     }
+}
+
+/// An event key is no struct (each reader would pin a buffer per event), never persists (an
+/// event survives nothing, a factory reset included), declares a write_rate (it sizes the
+/// readers' event rings and caps the writer) and has no default (there is no stored value).
+///
+/// @version 1
+/// @req REQ-ING-EVK-001
+fn event_key(key: &Key, errors: &mut Errors) {
+    let refusals = [
+        (
+            key.ty == KeyType::Struct,
+            "an event key may not be a struct key",
+        ),
+        (
+            key.persist != Persist::None || key.survives_reset,
+            "an event key may not persist (persistence none, no survives_reset, no MFG namespace)",
+        ),
+        (
+            key.rate_per_day == 0,
+            "an event key needs a write_rate (it sizes event_queue_bound)",
+        ),
+        (
+            !key.default.is_empty(),
+            "an event key has no stored value, so no default",
+        ),
+    ];
+    let refused = refusals.iter().filter(|(hit, _)| key.event && *hit);
+    errors.extend(refused.map(|(_, why)| format!("{}: {why}", key.path)));
 }
 
 /// An alias targets a live, non-alias key of the same type.

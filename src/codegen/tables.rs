@@ -9,7 +9,7 @@ use crate::contract::types::RING_RECORD_HEADER_BYTES;
 
 /// The fixed interface headers and their interface versions; their bytes depend only on those.
 pub const TYPES_HEADERS: [(&str, &str); 2] =
-    [("dmt_types.h", "TIV 1.1"), ("dsh_types.h", "DSH 1.10")];
+    [("dmt_types.h", "TIV 2.0"), ("dsh_types.h", "DSH 1.10")];
 
 /// The context of the fixed headers: the interface constants ingot's own checks use, so a header
 /// states the same number the check does and there is no second copy of it.

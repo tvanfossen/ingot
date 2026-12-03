@@ -7,13 +7,13 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#define STORE_RUNTIME_MAJOR 1
+#define STORE_RUNTIME_MAJOR 2
 #define STORE_RUNTIME_MINOR 2
 #define STORE_DIGEST_BYTES 32u
 #define STORE_MODEL_HASH_CHARS 64u
 #define STORE_CMD_ORIGIN_ID_BYTES 27u
 
-extern const uint8_t store_runtime_major_1;
+extern const uint8_t store_runtime_major_2;
 
 typedef enum {
     STORE_OK = 0, STORE_E_REFUSED = 1, STORE_E_RIGHTS = 2, STORE_E_RATE = 3, STORE_E_BUSY = 4, STORE_E_AGAIN = 5,

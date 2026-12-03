@@ -1,7 +1,7 @@
 //! `contract.json`: the machine-readable contract of one generated table set. It is read back
 //! as `--previous-contract` and carries the CI inputs (rates, persistence, sizes, bounds).
 
-use super::bounds::queue_bound;
+use super::bounds::{event_queue_bound, queue_bound};
 use super::digest::digests;
 use super::enums::ResolvedEnum;
 use super::error_groups::ErrorGroup;
@@ -126,6 +126,9 @@ pub struct KeyJson {
     pub wk: Option<String>,
     pub doc: Option<String>,
     pub unit: Option<String>,
+    /// An event key (DMT_KF_EVENT); absent in snapshots from before event keys: false.
+    #[serde(default)]
+    pub event: bool,
     /// The struct value header's fields and byte count; absent without a header.
     #[serde(flatten)]
     pub header: HeaderJson,
@@ -238,6 +241,9 @@ pub struct PrincipalJson {
     pub flags: u8,
     pub introduced_in: String,
     pub queue_bound: u32,
+    /// Entries of its event queue; absent in snapshots from before event keys: 0.
+    #[serde(default)]
+    pub event_queue_bound: u32,
     pub latency_budget_ms: u32,
     /// KSET v1 digest, lower-case hex, for each minor 0..=contract minor.
     pub digests: Vec<String>,
@@ -382,12 +388,15 @@ fn commands_json(tables: &Tables) -> Vec<CommandJson> {
 /// v5: range, allowed set, sentinel and scale.
 /// v6: the error group and bit.
 /// v7: the struct value header; the enum maps from enum_maps.
-/// @version 7
+/// v8: the event class.
+/// @version 8
 /// @req REQ-ING-HDR-001
 /// @req REQ-ING-ERR-001
 /// @req REQ-ING-TIV-009
 /// @req REQ-ING-TIV-016
 /// @req REQ-ING-RNG-001
+/// @req REQ-ING-EVK-001
+/// @return the key's entry.
 fn key_json(k: &super::keys::Key) -> KeyJson {
     let (enum_values, enum_wire) = enum_maps(k);
     KeyJson {
@@ -410,6 +419,7 @@ fn key_json(k: &super::keys::Key) -> KeyJson {
         wk: k.wk.map(|w| WK_RULES[w].name.to_string()),
         doc: k.doc.clone(),
         unit: k.unit.clone(),
+        event: k.event,
         header: HeaderJson::of(k),
         limits: Limits::of(k),
     }
@@ -470,8 +480,11 @@ fn principals_json(tables: &Tables) -> Vec<PrincipalJson> {
 
 /// One principal of the snapshot.
 ///
-/// @version 1
+/// v2: its event_queue_bound.
+/// @version 2
 /// @req REQ-ING-TIV-009
+/// @req REQ-ING-EVK-002
+/// @return the principal's entry.
 fn principal_json(tables: &Tables, p: usize, digests: &[[u8; 32]]) -> PrincipalJson {
     let principal = &tables.principals[p];
     PrincipalJson {
@@ -482,6 +495,7 @@ fn principal_json(tables: &Tables, p: usize, digests: &[[u8; 32]]) -> PrincipalJ
         flags: principal.flags,
         introduced_in: principal.introduced.to_string(),
         queue_bound: queue_bound(tables, p),
+        event_queue_bound: event_queue_bound(tables, p),
         latency_budget_ms: principal.latency_budget_ms,
         digests: digests.iter().map(|d| hex(d)).collect(),
     }

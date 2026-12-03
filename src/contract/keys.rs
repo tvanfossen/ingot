@@ -8,8 +8,8 @@ use super::schema::{
 };
 use super::types::{
     wk_index, Version, CMD_HEADER_BYTES, DEDUPE_ENTRY_BYTES, KF_ALIAS, KF_CMD, KF_CMD_DEDUPE,
-    KF_CMD_RESULT, KF_ENUM, KF_MFG, KF_SECRET, KF_SURVIVES_RESET, RESULT_HEADER_BYTES, X_INPROC,
-    X_UART, X_UNIX,
+    KF_CMD_RESULT, KF_ENUM, KF_EVENT, KF_MFG, KF_SECRET, KF_SURVIVES_RESET, RESULT_HEADER_BYTES,
+    X_INPROC, X_UART, X_UNIX,
 };
 use super::value::{encode_default, parse_rate};
 use super::wire::{self, KeyWire};
@@ -65,13 +65,17 @@ pub struct Key {
     pub wire: KeyWire,
     /// The fixed header a struct value starts with, when declared.
     pub header: Option<Vec<HeaderField>>,
+    /// An event key: every write delivered, never coalesced, no stored value.
+    pub event: bool,
 }
 
 impl Key {
     /// `DMT_KF_*` flags of this key.
     ///
-    /// @version 1
+    /// v2: DMT_KF_EVENT on an event key.
+    /// @version 2
     /// @req REQ-ING-TIV-003
+    /// @req REQ-ING-EVK-001
     pub fn flags(&self) -> u16 {
         let part = match self.command.as_ref().map(|(_, part)| *part) {
             Some(CmdPart::Command) => KF_CMD,
@@ -85,6 +89,7 @@ impl Key {
             | bit(self.alias_of.is_some(), KF_ALIAS)
             | bit(self.enum_values.is_some(), KF_ENUM)
             | bit(self.mfg, KF_MFG)
+            | bit(self.event, KF_EVENT)
     }
 
     /// `DMT_X_*` mask: struct keys need the socket's fd passing; secrets never cross UART.
@@ -158,9 +163,11 @@ impl ClassCtx<'_> {
     /// v4: no error group.
     /// v5: no shadow wire attributes.
     /// v6: no header.
-    /// @version 6
+    /// v7: not an event key.
+    /// @version 7
     /// @req REQ-ING-TIV-003
     /// @req REQ-ING-HDR-001
+    /// @req REQ-ING-EVK-001
     fn base(&self, name: &str, index: u16, ty: KeyType, introduced: Version) -> Key {
         Key {
             id: self.id(index, ty),
@@ -194,6 +201,7 @@ impl ClassCtx<'_> {
             error: None,
             wire: KeyWire::default(),
             header: None,
+            event: false,
         }
     }
 }
@@ -266,10 +274,13 @@ pub fn declared_key(ctx: &ClassCtx, def: &KeyDef, errors: &mut Errors) -> Key {
 /// Copy the declared attributes that need no resolution onto `key`.
 ///
 /// v2: the error group and bit.
-/// @version 2
+/// v3: the event class.
+/// @version 3
 /// @req REQ-ING-ERR-001
 /// @req REQ-ING-TIV-003
+/// @req REQ-ING-EVK-001
 fn copy_attributes(key: &mut Key, def: &KeyDef) {
+    key.event = def.event;
     key.persist = def.persistence.unwrap_or(key.persist);
     key.deferred_ms = def.deferred_ms.unwrap_or(key.deferred_ms);
     key.secret = def.secret;

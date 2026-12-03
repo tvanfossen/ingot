@@ -43,6 +43,6 @@ extern const uint32_t        dmt_wk[DMT_WK_COUNT];
 extern const uint8_t         dmt_digest[DMT_NUM_PRINCIPALS][DMT_CONTRACT_MINOR + 1][DMT_DIGEST_BYTES];
 extern const dmt_log_stream_t dmt_log_streams[];          /* runtime only; in no digest */
 extern const char *const     dmt_log_stream_names[];
-extern const uint8_t         dmt_tiv_major_1;
+extern const uint8_t         dmt_tiv_major_2;
 
 #endif /* DMT_TABLES_H */

@@ -556,8 +556,10 @@ fn generate_dm_compat_aliases(
 /// prefix swapped for `FSM_EVENT_`, matching the DM generator's naming so
 /// ingot is a drop-in replacement.
 /// v2: the grouping moved to events::groups, shared with contract mode.
-/// @version 2
+/// v3: no edge marker (model mode's structs stay empty).
+/// @version 3
 /// @req REQ-ING-EVT-001
+/// @req REQ-ING-EVK-004
 /// @return one EventKey per event key
 fn collect_event_keys(key_defs: &[KeyDefRenderable]) -> Vec<EventKey> {
     key_defs
@@ -568,6 +570,7 @@ fn collect_event_keys(key_defs: &[KeyDefRenderable]) -> Vec<EventKey> {
             fsm_event_name: key.define_name.replacen("DM_KEY_", "FSM_EVENT_", 1),
             namespace: key.namespace.clone(),
             class: key.class.clone(),
+            edge: None,
         })
         .collect()
 }

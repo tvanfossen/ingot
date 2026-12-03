@@ -94,40 +94,6 @@ fn c_bytes(hex: &str) -> String {
     format!("{{ {} }}", bytes.join(", "))
 }
 
-/// @brief Build `tests/fixtures/dmt/<program>.c` with the generated tables in `gen`, and run it.
-/// @version 1
-fn run_c_check(gen: &Path, program: &str) {
-    let check = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/dmt")
-        .join(format!("{program}.c"));
-    let exe = gen.join(program);
-    let include = format!("-I{}", gen.display());
-    let tables = gen.join("dmt_tables.c");
-    let out = Command::new("cc")
-        .args([
-            "-std=c11",
-            "-Wall",
-            "-Wextra",
-            "-pedantic",
-            "-Werror",
-            &include,
-        ])
-        .args([check.as_path(), tables.as_path()])
-        .arg("-o")
-        .arg(&exe)
-        .output()
-        .expect("spawn cc");
-    assert!(
-        out.status.success(),
-        "cc failed:\n{}",
-        String::from_utf8_lossy(&out.stderr)
-    );
-    assert!(
-        Command::new(&exe).status().unwrap().success(),
-        "{program} failed"
-    );
-}
-
 #[test]
 fn generic_model_versions_and_previous_checks() {
     let dir = unique_dir("versions");
@@ -334,7 +300,7 @@ fn contract_json_carries_every_header_and_key_field() {
     let gen = dir.join("gen");
     generate_ok("v1_0", &gen, &[]);
     let json = contract_json(&gen);
-    assert_eq!(json["tiv"], "1.1");
+    assert_eq!(json["tiv"], "2.0");
     assert_eq!(
         json["contract"],
         serde_json::json!({"name": "generic", "major": 1, "minor": 0, "patch": 0})
@@ -349,7 +315,7 @@ fn contract_json_carries_every_header_and_key_field() {
         "persist": "deferred", "deferred_ms": 5000, "rate_per_day": 86400, "rate_burst": 4,
         "max_size": 4, "secret": false, "survives_reset": false, "mfg": false, "alias_of": null,
         "enum": null, "enum_wire": null, "command": null, "wk": null, "doc": null, "unit": null,
-        "range": null, "allowed": null, "unset": null, "scale": 1.0, "error": null})
+        "event": false, "range": null, "allowed": null, "unset": null, "scale": 1.0, "error": null})
     );
     let mode = key_json(&gen, "drive.settings.mode");
     assert_eq!(

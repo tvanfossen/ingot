@@ -1,4 +1,4 @@
-//! Contract mode: generate the table-interface (TIV 1.1) store tables of a keyed model.
+//! Contract mode: generate the table-interface (TIV 2.0) store tables of a keyed model.
 //!
 //! The input is `contract.toml` plus its namespace files (docs/contract-mode.rst); the outputs
 //! are `dmt_types.h`, `dmt_tables.h`, `dmt_tables.c`, `contract.json` and, against a previous

@@ -324,6 +324,10 @@ pub struct KeyDef {
     #[serde(rename = "type")]
     pub ty: KeyType,
     pub introduced_in: String,
+    /// An event key: every write is delivered to every reader, never coalesced, and the store
+    /// keeps no value.
+    #[serde(default)]
+    pub event: bool,
     pub write_rate: Option<String>,
     pub rate_burst: Option<u32>,
     pub persistence: Option<Persist>,

@@ -10,7 +10,7 @@ extern "C" {
 {% for group in groups %}
 
 // namespace: {{ group.namespace }}, class: {{ group.class }}
-{% for ev in group.events %}struct {{ ev }} : tinyfsm::Event { };
+{% for ev in group.events %}struct {{ ev.name }} : tinyfsm::Event { {% if ev.edge is defined %}static constexpr bool edge = {{ ev.edge }}; {% endif %}};
 {% endfor %}{% endfor %}
 
 #ifdef __cplusplus

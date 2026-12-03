@@ -1,4 +1,4 @@
-/* Pins the TIV 1.1 content of the generated dmt_types.h: every value, struct size and
+/* Pins the TIV 2.0 content of the generated dmt_types.h: every value, struct size and
  * field offset the table interface fixes. Compiled as C11 by
  * tests/table_types.rs; a mismatch is a compile error. main() exercises DMT_RIGHTS. */
 #include <stddef.h>
@@ -8,8 +8,8 @@
 
 #define PIN(expr) _Static_assert(expr, #expr)
 
-PIN(DMT_TIV_MAJOR == 1);
-PIN(DMT_TIV_MINOR == 1);
+PIN(DMT_TIV_MAJOR == 2);
+PIN(DMT_TIV_MINOR == 0);
 
 PIN(DMT_T_BOOL == 0); PIN(DMT_T_U8 == 1); PIN(DMT_T_U16 == 2); PIN(DMT_T_U32 == 3);
 PIN(DMT_T_I8 == 4); PIN(DMT_T_I16 == 5); PIN(DMT_T_I32 == 6); PIN(DMT_T_F32 == 7);
@@ -23,7 +23,7 @@ PIN(DMT_PK_UNIX == 0); PIN(DMT_PK_INPROC == 1); PIN(DMT_PK_UART == 2);
 PIN(DMT_KF_SECRET == 0x0001u); PIN(DMT_KF_SURVIVES_RESET == 0x0002u);
 PIN(DMT_KF_ALIAS == 0x0004u); PIN(DMT_KF_ENUM == 0x0008u); PIN(DMT_KF_CMD == 0x0010u);
 PIN(DMT_KF_CMD_RESULT == 0x0020u); PIN(DMT_KF_CMD_DEDUPE == 0x0040u);
-PIN(DMT_KF_MFG == 0x0080u);
+PIN(DMT_KF_MFG == 0x0080u); PIN(DMT_KF_EVENT == 0x0100u);
 PIN(DMT_X_UNIX == 0x01u); PIN(DMT_X_INPROC == 0x02u); PIN(DMT_X_UART == 0x04u);
 PIN(DMT_PF_WATCHDOG_REQUIRED == 0x01u); PIN(DMT_PF_TRACE_READER == 0x02u);
 PIN(DMT_PF_TOKEN_ISSUER == 0x04u);
@@ -42,7 +42,7 @@ PIN(offsetof(dmt_key_t, flags) == 32); PIN(offsetof(dmt_key_t, introduced_in) ==
 PIN(offsetof(dmt_key_t, type) == 36); PIN(offsetof(dmt_key_t, persist) == 37);
 PIN(offsetof(dmt_key_t, role) == 38); PIN(offsetof(dmt_key_t, xport) == 39);
 
-PIN(sizeof(dmt_principal_t) == 52);
+PIN(sizeof(dmt_principal_t) == 56);
 PIN(offsetof(dmt_principal_t, uid) == 0); PIN(offsetof(dmt_principal_t, token) == 4);
 PIN(offsetof(dmt_principal_t, kind) == 6); PIN(offsetof(dmt_principal_t, flags) == 7);
 PIN(offsetof(dmt_principal_t, heartbeat_key) == 8);
@@ -58,6 +58,7 @@ PIN(offsetof(dmt_principal_t, resync_t_ms) == 40);
 PIN(offsetof(dmt_principal_t, staging_bound_bytes) == 44);
 PIN(offsetof(dmt_principal_t, introduced_in) == 48);
 PIN(offsetof(dmt_principal_t, reserved0) == 50);
+PIN(offsetof(dmt_principal_t, event_queue_bound) == 52);   /* TIV 2.0 */
 
 PIN(sizeof(dmt_uid_caps_t) == 16);
 PIN(offsetof(dmt_uid_caps_t, uid) == 0); PIN(offsetof(dmt_uid_caps_t, inflight_fd) == 4);

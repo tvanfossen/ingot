@@ -6,6 +6,41 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
+/// @brief Build `tests/fixtures/dmt/<program>.c` with the generated tables in `gen`, and run it.
+/// v2: shared by the test crates (moved out of the contract-mode tests).
+/// @version 2
+pub fn run_c_check(gen: &Path, program: &str) {
+    let check = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("tests/fixtures/dmt")
+        .join(format!("{program}.c"));
+    let exe = gen.join(program);
+    let include = format!("-I{}", gen.display());
+    let tables = gen.join("dmt_tables.c");
+    let out = Command::new("cc")
+        .args([
+            "-std=c11",
+            "-Wall",
+            "-Wextra",
+            "-pedantic",
+            "-Werror",
+            &include,
+        ])
+        .args([check.as_path(), tables.as_path()])
+        .arg("-o")
+        .arg(&exe)
+        .output()
+        .expect("spawn cc");
+    assert!(
+        out.status.success(),
+        "cc failed:\n{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(
+        Command::new(&exe).status().unwrap().success(),
+        "{program} failed"
+    );
+}
+
 /// @brief Fresh, uniquely-named temp directory for one test.
 /// @version 1
 pub fn unique_dir(tag: &str) -> PathBuf {
@@ -162,6 +197,24 @@ pub fn edited_copy(version: &str, dir: &Path, edits: &[(&str, &str, &str)]) {
     for (file, from, to) in edits {
         edit(&dir.join(file), from, to);
     }
+}
+
+/// The key an added event key is declared before in the generic model's drive namespace.
+pub const EVENT_ANCHOR: &str = "[[classes.keys]]\nid = \"enabled\"";
+
+/// `drive.state.bump`: an event key at 1000 writes a second (86_400_000 a day), which the
+/// generic model's integrator writes and app and inproc read, through their drive.state grants.
+pub const BUMP: &str = "[[classes.keys]]\nid = \"bump\"\nkey_index = 14\ntype = \"uint8\"\n\
+introduced_in = \"1.0\"\nevent = true\nwrite_rate = \"1000/s\"\n\n";
+
+/// @brief `version` of the generic model copied into `dir` with the key `bump` declared before
+/// `drive.state.enabled`, then `edits` applied.
+/// @version 1
+pub fn with_event_key(version: &str, dir: &Path, bump: &str, edits: &[(&str, &str, &str)]) {
+    let declared = format!("{bump}{EVENT_ANCHOR}");
+    let mut all = vec![("ns/drive.toml", EVENT_ANCHOR, declared.as_str())];
+    all.extend_from_slice(edits);
+    edited_copy(version, dir, &all);
 }
 
 /// @brief Assert two generations have the same store tables (dmt_types.h, dmt_tables.c, and

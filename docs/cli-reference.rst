@@ -159,7 +159,12 @@ a function of an event, for example ``<p>_view_<name>(ev, &data, &len)``, that g
 whole value (a declared header included; decoding it stays the consumer's) when the event is that
 key and carries a buffer, and the runtime's type mismatch otherwise: the consumer tells which key
 an event carries without writing a key ID. A principal without such a key has an empty
-``views``. The binding names the consumer's store runtime; ingot names none.
+``views``. ``keys`` lists every key the principal has a right on, in key ID order, each with
+``name``, ``path``, ``key``, ``class`` (``event``, ``state``, ``command``, ``result`` or
+``dedupe``), ``read`` and ``write``; ``read_by_class`` maps each of those classes (all five
+present) to the keys it may read, in key ID order, so the binding renders the key lists of a
+selective subscription and key ID defines. An accessor's ``event`` says its key is an event key:
+it has no getter, and its setter emits the event. The binding names the consumer's store runtime; ingot names none.
 ``examples/contract/`` holds a generic model at contract 1.0, 1.1 and 2.0.
 
 Key Filtering

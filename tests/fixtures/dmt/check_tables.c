@@ -5,7 +5,7 @@
 
 #include "dmt_tables.h"
 
-_Static_assert(DMT_TIV_MAJOR == 1, "table interface major");
+_Static_assert(DMT_TIV_MAJOR == 2, "table interface major");
 _Static_assert(DMT_NUM_RESERVED >= 1, "ID 0 is always reserved");
 
 /**
@@ -174,10 +174,42 @@ static int log_violations(void)
 }
 
 /**
+ * @brief   Count violations of the event key invariants: an event key is no struct, never
+ *          persists, has a write rate and no default, and a principal has an event queue exactly
+ *          when it may read an event key.
+ * @version 1
+ * @return  0 when the event keys are consistent.
+ */
+static int event_violations(void)
+{
+    int bad = 0;
+    size_t i;
+    size_t p;
+    for (i = 0u; i < DMT_NUM_KEYS; i++) {
+        const dmt_key_t *k = &dmt_keys[i];
+        if (k->flags & DMT_KF_EVENT) {
+            bad += k->type == DMT_T_STRUCT || k->persist != DMT_P_NONE;
+            bad += (k->flags & DMT_KF_SURVIVES_RESET) != 0u;
+            bad += k->rate_per_day == 0u || k->default_len != 0u;
+        }
+    }
+    for (p = 0u; p < DMT_NUM_PRINCIPALS; p++) {
+        int reads = 0;
+        for (i = 0u; i < DMT_NUM_KEYS; i++) {
+            reads |= (dmt_keys[i].flags & DMT_KF_EVENT)
+                && (DMT_RIGHTS(dmt_rights[p], i) & DMT_RIGHT_READ);
+        }
+        bad += reads != (dmt_principals[p].event_queue_bound > 0u);
+    }
+    return bad;
+}
+
+/**
  * @brief   Walk the tables; the link itself proves every declared table is defined.
  *          v2: struct readers take a struct's largest value in flight.
  *          v3: the log streams.
- * @version 3
+ *          v4: TIV 2.0 (dmt_tiv_major_2) and the event keys.
+ * @version 4
  * @return  process exit status: 0 when consistent.
  */
 int main(void)
@@ -191,5 +223,6 @@ int main(void)
     }
     missing += struct_cap_violations();
     missing += log_violations();
-    return (violations() == 0 && missing == 0 && dmt_tiv_major_1 == 1u) ? 0 : 1;
+    missing += event_violations();
+    return (violations() == 0 && missing == 0 && dmt_tiv_major_2 == 2u) ? 0 : 1;
 }

@@ -1,6 +1,6 @@
 //! Per-principal SDKs rendered through a consumer-supplied runtime binding: ingot
 //! resolves, per principal, the typed accessors its rights give, the command submit helpers, the
-//! event views of the struct keys it reads, its identity (kind, uid, token, KSET digest and keyset) and the contract facts; the binding's
+//! event views of the struct keys it reads, its key lists by class, its identity (kind, uid, token, KSET digest and keyset) and the contract facts; the binding's
 //! templates turn them into code against the consumer's own store runtime. Ingot names no
 //! runtime.
 
@@ -14,6 +14,7 @@ use super::schema::KeyType;
 use super::snapshot::kind_name;
 use crate::codegen::write_generated;
 use serde::Serialize;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use tera::{Context, Tera};
 
@@ -36,7 +37,25 @@ struct Accessor {
     size: u32,
     get: bool,
     set: bool,
+    /// An event key: no getter (the store keeps no value); its setter emits the event.
+    event: bool,
 }
+
+/// One key of an SDK's key lists: a key the principal has a right on.
+#[derive(Serialize)]
+struct KeyRef {
+    /// `namespace_class_key`, the identifier part.
+    name: String,
+    path: String,
+    key: String,
+    /// `event`, `state`, `command`, `result` or `dedupe` (KEY_CLASSES).
+    class: &'static str,
+    read: bool,
+    write: bool,
+}
+
+/// The key classes of the SDK's key lists, every one present in `read_by_class`.
+pub const KEY_CLASSES: [&str; 5] = ["event", "state", "command", "result", "dedupe"];
 
 /// One event view of an SDK: a struct key the principal may read, whose value reaches it only
 /// as a delivered event.
@@ -95,8 +114,11 @@ pub(super) fn scalar(ty: KeyType) -> Option<(&'static str, &'static str, &'stati
 /// read by subscribing); a command key is written only through its submit helper.
 ///
 /// v2: the redundant bool codec, keyset sort or UNIX guard removed.
-/// @version 2
+/// v3: an event key has no getter and says it is one.
+/// @version 3
 /// @req REQ-ING-SDK-002
+/// @req REQ-ING-SDK-007
+/// @return the accessor, or None.
 fn accessor(key: &Key, bits: u8) -> Option<Accessor> {
     let command = matches!(key.command, Some((_, CmdPart::Command)));
     let (form, (ctype, utype, codec)) = match (scalar(key.ty), key.ty) {
@@ -106,7 +128,7 @@ fn accessor(key: &Key, bits: u8) -> Option<Accessor> {
         (None, _) => ("buffer", ("uint8_t", "uint8_t", "")),
     };
     let structured = form == "struct";
-    let get = bits & READ != 0 && !structured;
+    let get = bits & READ != 0 && !structured && !key.event;
     let set = bits & WRITE != 0 && !command;
     let size = key.ty.scalar_size().unwrap_or(key.max_size);
     (get || set).then(|| Accessor {
@@ -120,7 +142,62 @@ fn accessor(key: &Key, bits: u8) -> Option<Accessor> {
         size,
         get,
         set,
+        event: key.event,
     })
+}
+
+/// The class of `key` in the SDK's key lists: event, the part it plays in a command type, or
+/// state.
+///
+/// @version 1
+/// @req REQ-ING-SDK-007
+/// @return one of KEY_CLASSES.
+fn key_class(key: &Key) -> &'static str {
+    match (key.event, key.command.as_ref().map(|(_, part)| *part)) {
+        (true, _) => "event",
+        (false, Some(CmdPart::Command)) => "command",
+        (false, Some(CmdPart::Result)) => "result",
+        (false, Some(CmdPart::Dedupe)) => "dedupe",
+        (false, None) => "state",
+    }
+}
+
+/// Every key principal `p` has a right on, in key ID order, with its class and rights.
+///
+/// @version 1
+/// @req REQ-ING-SDK-007
+/// @return the key list.
+fn key_refs(tables: &Tables, p: usize) -> Vec<KeyRef> {
+    tables
+        .keys
+        .iter()
+        .zip(&tables.rights[p])
+        .filter(|(_, bits)| **bits != 0)
+        .map(|(k, bits)| KeyRef {
+            name: ident(&k.path),
+            path: k.path.clone(),
+            key: id(k.id),
+            class: key_class(k),
+            read: bits & READ != 0,
+            write: bits & WRITE != 0,
+        })
+        .collect()
+}
+
+/// Principal `p`'s key lists: `keys`, every key it has a right on, and `read_by_class`, the
+/// keys it may read under each of KEY_CLASSES (an empty list for a class without one).
+///
+/// @version 1
+/// @req REQ-ING-SDK-007
+fn insert_key_classes(ctx: &mut Context, tables: &Tables, p: usize) {
+    let keys = key_refs(tables, p);
+    let mut by_class: BTreeMap<&str, Vec<&KeyRef>> =
+        KEY_CLASSES.iter().map(|c| (*c, Vec::new())).collect();
+    for k in keys.iter().filter(|k| k.read) {
+        by_class.entry(k.class).or_default().push(k);
+    }
+    ctx.insert("read_by_class", &by_class);
+    ctx.insert("keys", &keys);
 }
 
 /// The submit helpers of principal `p`: every command whose command key it may write (the model
@@ -199,12 +276,15 @@ fn insert_identity(ctx: &mut Context, tables: &Tables, p: usize) {
 /// v2: the redundant bool codec, keyset sort or UNIX guard removed.
 /// v3: the struct value headers of the keys it has a right on; accessors from `accessors`.
 /// v4: the struct key facts (headers and event views) from `insert_struct_keys`.
-/// @version 4
+/// v5: the key lists by class.
+/// @version 5
 /// @req REQ-ING-SDK-001
 /// @req REQ-ING-SDK-002
 /// @req REQ-ING-SDK-003
 /// @req REQ-ING-SDK-006
+/// @req REQ-ING-SDK-007
 /// @req REQ-ING-HDR-002
+/// @return the context.
 fn context(tables: &Tables, p: usize, commit: &str) -> Context {
     let pr = &tables.principals[p];
     let accessors = accessors(tables, p);
@@ -220,6 +300,7 @@ fn context(tables: &Tables, p: usize, commit: &str) -> Context {
     ctx.insert("accessors", &accessors);
     ctx.insert("submits", &submits);
     insert_struct_keys(&mut ctx, tables, p);
+    insert_key_classes(&mut ctx, tables, p);
     ctx
 }
 

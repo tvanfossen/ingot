@@ -10,12 +10,39 @@ use super::schema::{Backing, Kind};
 const MS_PER_DAY: u64 = 86_400_000;
 
 /// Queue bound of principal `p`: `max(min_queue, ceil(headroom_pct * SUM rate_per_day *
-/// latency_budget_ms / (100 * 86_400_000)))` over the keys it may read.
+/// latency_budget_ms / (100 * 86_400_000)))` over the state (non-event) keys it may read.
+///
+/// v2: event keys excluded; they queue in the event ring (event_queue_bound).
+/// @version 2
+/// @req REQ-ING-TIV-007
+/// @req REQ-ING-EVK-002
+/// @return the state queue's entries.
+pub fn queue_bound(tables: &Tables, p: usize) -> u32 {
+    bound_over(tables, p, false)
+}
+
+/// Event queue bound of principal `p`: the queue_bound formula over the event keys it may
+/// read, 0 when it may read none (its event ring is then empty).
+///
+/// @version 1
+/// @req REQ-ING-EVK-002
+/// @return the event ring's entries.
+pub fn event_queue_bound(tables: &Tables, p: usize) -> u32 {
+    if readable(tables, p, true).next().is_none() {
+        0
+    } else {
+        bound_over(tables, p, true)
+    }
+}
+
+/// The queue_bound formula over the keys of event class `event` principal `p` may read.
 ///
 /// @version 1
 /// @req REQ-ING-TIV-007
-pub fn queue_bound(tables: &Tables, p: usize) -> u32 {
-    let rate: u64 = readable(tables, p)
+/// @req REQ-ING-EVK-002
+/// @return the bound, at least min_queue.
+fn bound_over(tables: &Tables, p: usize, event: bool) -> u32 {
+    let rate: u64 = readable(tables, p, event)
         .map(|i| u64::from(tables.keys[i].rate_per_day))
         .sum();
     let numerator = u64::from(tables.bounds.headroom_pct)
@@ -27,39 +54,61 @@ pub fn queue_bound(tables: &Tables, p: usize) -> u32 {
         .max(tables.bounds.min_queue)
 }
 
-/// Indices of the keys principal `p` may read.
+/// Indices of the keys of event class `event` principal `p` may read.
 ///
-/// @version 1
+/// v2: of one event class.
+/// @version 2
 /// @req REQ-ING-TIV-007
-fn readable(tables: &Tables, p: usize) -> impl Iterator<Item = usize> + '_ {
+/// @req REQ-ING-EVK-002
+/// @return the indices, in key order.
+fn readable(tables: &Tables, p: usize, event: bool) -> impl Iterator<Item = usize> + '_ {
     tables.rights[p]
         .iter()
         .enumerate()
-        .filter(|(_, bits)| **bits & READ != 0)
+        .filter(move |(i, bits)| **bits & READ != 0 && tables.keys[*i].event == event)
         .map(|(i, _)| i)
 }
 
-/// Lower bounds of the in-process budgets: (snapshot bytes, queue bytes).
+/// Bytes of principal `p`'s queue of event class `event`: its bound times the widest key of
+/// that class it may read.
 ///
 /// @version 1
 /// @req REQ-ING-TIV-007
+/// @req REQ-ING-EVK-002
+/// @return the queue's bytes.
+fn queue_bytes(tables: &Tables, p: usize, event: bool) -> u64 {
+    let widest = readable(tables, p, event)
+        .map(|i| tables.keys[i].max_size)
+        .max()
+        .unwrap_or(0);
+    let bound = if event {
+        event_queue_bound(tables, p)
+    } else {
+        queue_bound(tables, p)
+    };
+    u64::from(bound) * u64::from(widest)
+}
+
+/// Lower bounds of the in-process budgets: (snapshot bytes, queue bytes). The snapshot holds
+/// state keys only; the queue is each in-process principal's state and event queues.
+///
+/// v2: event keys in no snapshot; the event queue added.
+/// @version 2
+/// @req REQ-ING-TIV-007
+/// @req REQ-ING-EVK-002
+/// @return (snapshot bytes, queue bytes).
 pub fn inproc_floors(tables: &Tables) -> (u64, u64) {
     let inproc: Vec<usize> = (0..tables.principals.len())
         .filter(|&p| tables.principals[p].kind == Kind::Inproc)
         .collect();
     let snapshot = (0..tables.keys.len())
+        .filter(|&i| !tables.keys[i].event)
         .filter(|&i| inproc.iter().any(|&p| tables.rights[p][i] & READ != 0))
         .map(|i| u64::from(tables.keys[i].max_size))
         .sum();
     let queue = inproc
         .iter()
-        .map(|&p| {
-            let widest = readable(tables, p)
-                .map(|i| tables.keys[i].max_size)
-                .max()
-                .unwrap_or(0);
-            u64::from(queue_bound(tables, p)) * u64::from(widest)
-        })
+        .map(|&p| queue_bytes(tables, p, false) + queue_bytes(tables, p, true))
         .sum();
     (snapshot, queue)
 }

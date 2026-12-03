@@ -15,6 +15,18 @@ pub(crate) struct EventKey {
     /// The key's namespace and class, which group the event-struct header.
     pub(crate) namespace: String,
     pub(crate) class: String,
+    /// Contract mode: whether the key is an event key (an edge) rather than a state key; the
+    /// struct states it. `None` in model mode, whose structs stay empty.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) edge: Option<bool>,
+}
+
+/// One event struct of the event-struct header: its name and, in contract mode, its edge marker.
+#[derive(Debug, Serialize, PartialEq)]
+pub(crate) struct EventStruct {
+    name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    edge: Option<bool>,
 }
 
 /// Event structs grouped by (namespace, class) for the event-struct header.
@@ -22,23 +34,28 @@ pub(crate) struct EventKey {
 pub(crate) struct EventGroup {
     namespace: String,
     class: String,
-    /// FSM event struct names in this namespace/class, in the order the keys come.
-    events: Vec<String>,
+    /// FSM event structs in this namespace/class, in the order the keys come.
+    events: Vec<EventStruct>,
 }
 
 /// Group consecutive event keys by their upper-cased (namespace, class), in the order given
 /// (taken out of collect_event_keys, so contract mode groups its keys the same way).
 ///
-/// @version 1
+/// v2: each struct with its edge marker.
+/// @version 2
 /// @req REQ-ING-EVT-001
 /// @req REQ-ING-EVT-004
+/// @req REQ-ING-EVK-004
 /// @return one group per run of keys sharing a namespace and class
 pub(crate) fn groups(keys: &[EventKey]) -> Vec<EventGroup> {
     let mut groups: Vec<EventGroup> = Vec::new();
     for key in keys {
         let namespace = key.namespace.to_uppercase();
         let class = key.class.to_uppercase();
-        let event = key.fsm_event_name.clone();
+        let event = EventStruct {
+            name: key.fsm_event_name.clone(),
+            edge: key.edge,
+        };
         match groups.last_mut() {
             Some(g) if g.namespace == namespace && g.class == class => g.events.push(event),
             _ => groups.push(EventGroup {
@@ -110,14 +127,30 @@ mod tests {
     use super::*;
 
     /// @brief An event key of `ns`.`class` with struct `ev`.
-    /// @version 1
+    /// v2: no edge marker.
+    /// @version 2
     fn key(ns: &str, class: &str, ev: &str) -> EventKey {
         EventKey {
             define_name: format!("DM_KEY_{ev}"),
             fsm_event_name: ev.into(),
             namespace: ns.into(),
             class: class.into(),
+            edge: None,
         }
+    }
+
+    #[test]
+    fn each_struct_keeps_its_key_s_edge_marker() {
+        let mut keys = [
+            key("a", "x", "E1"),
+            key("a", "x", "E2"),
+            key("a", "x", "E3"),
+        ];
+        keys[0].edge = Some(true);
+        keys[1].edge = Some(false);
+        let got = groups(&keys);
+        let edges: Vec<Option<bool>> = got[0].events.iter().map(|e| e.edge).collect();
+        assert_eq!(edges, [Some(true), Some(false), None]);
     }
 
     #[test]
@@ -131,7 +164,10 @@ mod tests {
         ];
         let got: Vec<(String, String, Vec<String>)> = groups(&keys)
             .into_iter()
-            .map(|g| (g.namespace, g.class, g.events))
+            .map(|g| {
+                let names = g.events.into_iter().map(|e| e.name).collect();
+                (g.namespace, g.class, names)
+            })
             .collect();
         let want = [
             ("A", "X", vec!["E1", "E2"]),
