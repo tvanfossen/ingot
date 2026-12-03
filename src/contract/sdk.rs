@@ -5,6 +5,7 @@
 //! runtime.
 
 use super::digest::{digests, subset};
+use super::emit::id;
 use super::header::{view, HeaderView};
 use super::keys::{CmdPart, Key};
 use super::model::Tables;
@@ -59,18 +60,12 @@ struct Submit {
 
 /// A C identifier part from a dotted name.
 ///
-/// @version 1
+/// v2: shared with the contract-mode event lists.
+/// @version 2
 /// @req REQ-ING-SDK-001
-fn ident(dotted: &str) -> String {
+/// @req REQ-ING-EVT-004
+pub(super) fn ident(dotted: &str) -> String {
     dotted.replace('.', "_")
-}
-
-/// `0x%08XU`.
-///
-/// @version 1
-/// @req REQ-ING-SDK-001
-fn id(v: u32) -> String {
-    format!("{v:#010X}U")
 }
 
 /// The scalar C type, its unsigned twin and its codec, or `None` for a buffer or struct type.

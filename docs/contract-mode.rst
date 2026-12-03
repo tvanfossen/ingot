@@ -387,6 +387,19 @@ Outputs
    as a delivered event, and the view tells the reader which key an event carries and gives its
    whole value (a declared header included), so no consumer writes a key ID by hand.
 
+``tinyfsm/`` (with ``--emit-tinyfsm``)
+   ``dm_key_events.hpp`` declares an empty ``tinyfsm::Event`` struct
+   ``FSM_EVENT_<NAMESPACE>_<CLASS>_<KEY>`` for every key some principal may read, grouped by
+   namespace and class in key ID order. Each principal gets ``dm_key_event_list_<principal>.hpp``
+   (dots in the name become underscores): ``dm_event_list_<principal><KE, L>`` pairs every key it
+   may read, on the selected variant, with its struct as ``L<KE<0x<ID>U, FSM_EVENT_...>, ...>`` in
+   key ID order, and ``dm_event_count_<principal>`` is its length. A principal's read grants are its
+   event filter: the list holds exactly the keys the store may deliver to it, and a principal that
+   may read no key gets an empty list. The consumer supplies ``KE`` (``template<std::uint32_t,
+   class>``) and ``L`` (``template<class...>``), so the lists name no consumer type, and the lists
+   of several principals can share one translation unit. The headers carry the ingot version and
+   commit.
+
 ``release-review.txt`` (with ``--previous-contract``)
    New principals' sensitive grants, for the release review.
 

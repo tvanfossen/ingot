@@ -2,7 +2,9 @@
 //!
 //! The input is `contract.toml` plus its namespace files (docs/contract-mode.rst); the outputs
 //! are `dmt_types.h`, `dmt_tables.h`, `dmt_tables.c`, `contract.json` and, against a previous
-//! contract, `release-review.txt`. Every refusal is an error, and nothing is written then.
+//! contract, `release-review.txt`; with `--emit-tinyfsm`, the tinyfsm event struct header and
+//! each principal's event list under `tinyfsm/`. Every refusal is an error, and nothing is
+//! written then.
 
 pub mod bounds;
 pub mod constants;
@@ -35,6 +37,7 @@ pub mod sdk;
 pub mod shadow;
 pub mod shadow_size;
 pub mod snapshot;
+pub mod tinyfsm;
 pub mod topic_vars;
 pub mod topics;
 pub mod types;
@@ -60,6 +63,8 @@ pub struct Options<'a> {
     pub shadow_buffer: Option<u32>,
     /// The consumer's SDK runtime binding (a template directory), when SDKs are wanted.
     pub sdk_binding: Option<&'a Path>,
+    /// Whether to write the tinyfsm event struct header and the per-principal event lists.
+    pub emit_tinyfsm: bool,
 }
 
 /// The commit to stamp into the outputs; a dirty or unknown build is refused unless allowed.
@@ -124,9 +129,11 @@ pub fn generate(opts: &Options, tera: &Tera) -> Result<(), Box<dyn std::error::E
 /// v3: the per-principal SDKs.
 /// v4: only through a given binding.
 /// v5: the enum constants header.
-/// @version 5
+/// v6: the tinyfsm event headers, under --emit-tinyfsm.
+/// @version 6
 /// @req REQ-ING-TIV-017
 /// @req REQ-ING-SDK-004
+/// @req REQ-ING-EVT-004
 /// @req REQ-ING-TIV-009
 /// @req REQ-ING-TIV-012
 /// @req REQ-ING-DSH-001
@@ -151,6 +158,9 @@ fn write_outputs(
     )?;
     if let Some(binding) = opts.sdk_binding {
         sdk::write(binding, tables, commit, opts.output)?;
+    }
+    if opts.emit_tinyfsm {
+        tinyfsm::write(tera, tables, commit, opts.output)?;
     }
     let json = serde_json::to_string_pretty(snapshot)?;
     write_generated(opts.output.join("contract.json"), json)?;

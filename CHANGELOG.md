@@ -31,6 +31,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `BatteryLevel`), reused across every key that references it. Keys with
   `enum = "..."` get enum-typed accessor methods (`from_raw`/`to_raw`
   convert to/from the underlying storage type) instead of the raw integer.
+- `--contract` with `--emit-tinyfsm` writes `tinyfsm/dm_key_events.hpp`, an
+  `FSM_EVENT_<KEY PATH>` struct for every key some principal may read, and
+  per principal `tinyfsm/dm_key_event_list_<principal>.hpp`:
+  `dm_event_list_<principal><KE, L>` and `dm_event_count_<principal>`, the
+  keys that principal may read as `L<KE<0x<ID>U, FSM_EVENT_X>, ...>` in key
+  ID order. A principal's read grants are its event filter.
 - `--emit-tinyfsm`: `dm_key_event_list.hpp` declares
   `dm_event_list<KE, L>`, every event key paired with its `FSM_EVENT_`
   struct as `L<KE<DM_KEY_X, FSM_EVENT_X>, ...>` in model order, plus

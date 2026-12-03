@@ -101,6 +101,11 @@ With `--emit-tinyfsm`, ingot additionally emits (for `event = true` keys):
 | `dm_key_has_event.hpp` | `dm_key_has_event(key)` and `dm_key_namespace(key)` predicates for filtering value-change traffic |
 | `dm_key_event_list.hpp` | `dm_event_list<KE, L>`: the same keys as a (key id, event struct) type list, plus `dm_event_count` |
 
+In contract mode (`--contract`), `--emit-tinyfsm` writes `tinyfsm/dm_key_events.hpp` and, per
+principal, `tinyfsm/dm_key_event_list_<principal>.hpp`: the keys that principal may read as a
+(key ID, event struct) type list, so its read grants are its event filter
+(see `docs/contract-mode.rst`).
+
 With `--dm-compat`, ingot adds DM-shaped aliases to `dm_helpers.h`,
 `key_definitions.h`, `dm_key.h`, `dm_enums.h`, and `persistence_storage.*`, and
 emits the header-name aliases `dm_key_definitions.h` and

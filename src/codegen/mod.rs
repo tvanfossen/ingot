@@ -1,4 +1,5 @@
 pub mod enums;
+pub(crate) mod events;
 pub mod rust_kvp;
 pub mod storage;
 pub mod tables;
@@ -8,6 +9,7 @@ pub mod yaml_manifest;
 
 use crate::model::key::{define_stem, key_id};
 use crate::model::schema::{Class, DataModel, DataType, EnumDef, KeyDef};
+use events::{EventKey, EventListNames};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::path::Path;
@@ -74,24 +76,6 @@ pub struct KeyDefRenderable {
     pub event: bool,
 }
 
-/// A single event key ready for the dispatch-by-key switch.
-#[derive(Debug, Serialize)]
-struct EventKeyRenderable {
-    /// The key #define (e.g. "DM_KEY_APPLIANCE_STATUS_MODE") — the switch case.
-    define_name: String,
-    /// The tinyfsm event struct (e.g. "FSM_EVENT_APPLIANCE_STATUS_MODE").
-    fsm_event_name: String,
-}
-
-/// Event keys grouped by (namespace, class) for the event-struct header.
-#[derive(Debug, Serialize)]
-struct EventGroupRenderable {
-    namespace: String,
-    class: String,
-    /// FSM event struct names in this namespace/class, in declaration order.
-    events: Vec<String>,
-}
-
 /// Integer type descriptor for the API dispatch templates.
 #[derive(Debug, Serialize)]
 struct DmIntTypeInfo {
@@ -145,10 +129,12 @@ fn render_files(
 
 /// A context holding only the generator version, shared by every template.
 ///
-/// @version 1
+/// v2: crate-visible, so contract mode's event headers render from it too.
+/// @version 2
 /// @req REQ-ING-GEN-001
+/// @req REQ-ING-EVT-004
 /// @return a Tera context with `version` set
-fn version_context(version: &str) -> Context {
+pub(crate) fn version_context(version: &str) -> Context {
     let mut ctx = Context::new();
     ctx.insert("version", version);
     ctx
@@ -491,7 +477,8 @@ pub(crate) fn render_template(
 /// forwards to it knows whether there is anything to forward to.
 ///
 /// v2: renders EVENT_KEY_TEMPLATES from one context, with the model's namespace id.
-/// @version 2
+/// v3: the event list's names come from EventListNames::model, its groups from events::groups.
+/// @version 3
 /// @req REQ-ING-EVT-001
 /// @req REQ-ING-EVT-002
 /// @req REQ-ING-EVT-003
@@ -502,19 +489,20 @@ fn generate_tinyfsm_events(
     ns_id: u16,
     output_dir: &Path,
 ) -> Result<bool, Box<dyn std::error::Error>> {
-    let (events, groups) = collect_event_keys(key_defs);
+    let events = collect_event_keys(key_defs);
     if events.is_empty() {
         log::info!("No event keys — skipping tinyfsm event generation");
         return Ok(false);
     }
 
     let mut hpp_ctx = version_context(version);
-    hpp_ctx.insert("groups", &groups);
+    hpp_ctx.insert("groups", &events::groups(&events));
     render_files(tera, &hpp_ctx, output_dir, &["dm_key_events.hpp"])?;
 
     let mut events_ctx = version_context(version);
     events_ctx.insert("events", &events);
     events_ctx.insert("ns_id", &ns_id);
+    events_ctx.insert("list", &EventListNames::model());
     render_files(tera, &events_ctx, output_dir, &EVENT_KEY_TEMPLATES)?;
 
     log::info!(
@@ -561,42 +549,27 @@ fn generate_dm_compat_aliases(
     Ok(())
 }
 
-/// Build the flat dispatch list + (namespace, class)-grouped struct list for
-/// the `event = true` keys.
+/// The `event = true` keys, in declaration order, for the dispatch list; events::groups
+/// groups them for the struct header.
 ///
 /// The FSM event struct name mirrors the key #define with the `DM_KEY_`
 /// prefix swapped for `FSM_EVENT_`, matching the DM generator's naming so
 /// ingot is a drop-in replacement.
-/// @version 1
+/// v2: the grouping moved to events::groups, shared with contract mode.
+/// @version 2
 /// @req REQ-ING-EVT-001
-fn collect_event_keys(
-    key_defs: &[KeyDefRenderable],
-) -> (Vec<EventKeyRenderable>, Vec<EventGroupRenderable>) {
-    let mut events = Vec::new();
-    let mut groups: Vec<EventGroupRenderable> = Vec::new();
-
-    for key in key_defs.iter().filter(|k| k.event) {
-        let fsm_event_name = key.define_name.replacen("DM_KEY_", "FSM_EVENT_", 1);
-        events.push(EventKeyRenderable {
+/// @return one EventKey per event key
+fn collect_event_keys(key_defs: &[KeyDefRenderable]) -> Vec<EventKey> {
+    key_defs
+        .iter()
+        .filter(|k| k.event)
+        .map(|key| EventKey {
             define_name: key.define_name.clone(),
-            fsm_event_name: fsm_event_name.clone(),
-        });
-
-        let namespace = key.namespace.to_uppercase();
-        let class = key.class.to_uppercase();
-        match groups.last_mut() {
-            Some(g) if g.namespace == namespace && g.class == class => {
-                g.events.push(fsm_event_name)
-            }
-            _ => groups.push(EventGroupRenderable {
-                namespace,
-                class,
-                events: vec![fsm_event_name],
-            }),
-        }
-    }
-
-    (events, groups)
+            fsm_event_name: key.define_name.replacen("DM_KEY_", "FSM_EVENT_", 1),
+            namespace: key.namespace.clone(),
+            class: key.class.clone(),
+        })
+        .collect()
 }
 
 /// A namespace entry for template rendering.

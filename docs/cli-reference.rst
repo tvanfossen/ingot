@@ -54,7 +54,7 @@ Contract mode and ``--table-types`` do not search: they use the built-in templat
 (``--table-types`` also accepts ``--templates``).
 ``--table-types`` writes ``dmt_types.h`` and ``dsh_types.h``, the table-interface headers, which do
 not depend on any model.
-``--emit-tinyfsm`` applies only to C targets. It emits additive C++ headers and
+In model mode ``--emit-tinyfsm`` applies only to C targets (for contract mode see Contract Mode). It emits additive C++ headers and
 source for consumers using tinyfsm, plus ``dm_key_has_event.hpp``:
 ``dm_key_has_event(key)`` reports whether a key was declared ``event = true``,
 and ``dm_key_namespace(key)`` / ``DM_KEY_NS_LOCAL`` let a value-change callback
@@ -114,6 +114,10 @@ Contract Mode
 +--------------------------------+---------+--------------------------------------------------+
 | ``--sdk-binding <DIR>``        | —       | Templates rendering a per-principal SDK against  |
 |                                |         | the consumer's store runtime                     |
++--------------------------------+---------+--------------------------------------------------+
+| ``--emit-tinyfsm``             | off     | ``tinyfsm/``: the event structs and, per         |
+|                                |         | principal, the (key ID, event) type list of the  |
+|                                |         | keys it may read                                 |
 +--------------------------------+---------+--------------------------------------------------+
 
 Contract mode writes ``dmt_types.h``, ``dmt_tables.h``, ``dmt_tables.c``,

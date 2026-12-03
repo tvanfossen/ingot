@@ -13,9 +13,12 @@ use tera::{Context, Tera};
 
 /// `0x%08XU`, the form every ID takes in the tables.
 ///
-/// @version 1
+/// v2: shared with the SDKs and the contract-mode event lists.
+/// @version 2
 /// @req REQ-ING-TIV-009
-fn id(value: u32) -> String {
+/// @req REQ-ING-SDK-001
+/// @req REQ-ING-EVT-004
+pub(super) fn id(value: u32) -> String {
     format!("{value:#010X}U")
 }
 
