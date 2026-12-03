@@ -45,12 +45,13 @@ requirements:
     name: Fixed table-interface header
     subsystem: Table interface
     description: >-
-      ingot emits dmt_types.h, the table-interface header, TIV 1.1
+      ingot emits dmt_types.h, the table-interface header, TIV 2.0
       (type codes, persistence classes, roles, principal kinds, flags, sizing
       constants, the rights macro, the dmt_key_t, dmt_principal_t, dmt_uid_caps_t and
-      dmt_command_t layouts and the well-known role list of TIV 1.0, and the log stream codes,
+      dmt_command_t layouts and the well-known role list of TIV 1.0, the log stream codes,
       DMT_LOG_PRINCIPAL_CORE, DMT_LOG_RING_RECORD_HEADER_BYTES and the dmt_log_stream_t layout
-      TIV 1.1 appends). Its bytes depend only on the TIV, never on a
+      TIV 1.1 appended, and the DMT_KF_EVENT flag and dmt_principal_t.event_queue_bound of TIV
+      2.0). Its bytes depend only on the TIV, never on a
       model; --table-types writes it with no model.
     acceptance_criteria: >-
       The header compiles as C99 with -Wall -Wextra -pedantic -Werror; a C check pins every
@@ -522,7 +523,7 @@ requirements:
     subsystem: Table interface
     description: >-
       Contract mode writes dmt_types.h, dmt_tables.h and dmt_tables.c (constant data, no heap,
-      sorted arrays, version and provenance defines, the dmt_tiv_major_1 link symbol) and
+      sorted arrays, version and provenance defines, the dmt_tiv_major_2 link symbol) and
       contract.json, deterministically for the same input, variant and ingot commit.
     acceptance_criteria: >-
       The tables compile as strict C99 and link with a check that walks them; two runs are
@@ -675,6 +676,74 @@ requirements:
       every variant's run; [bounds] default_rate_burst = 0 is refused once, and a default of 1
       is accepted and given to every write_rate without its own burst; a
       command declaring the default burst has the same store tables as one declaring none.
+  REQ-ING-TIV-020:
+    name: Table interface 2.0
+    subsystem: Table interface
+    description: >-
+      The table interface is TIV 2.0: dmt_types.h defines DMT_TIV_MAJOR 2 and DMT_TIV_MINOR 0,
+      contract.json and the keyspace files state "2.0", and the tables define the link symbol
+      dmt_tiv_major_2 in place of dmt_tiv_major_1. The major is taken because TIV 2.0 adds a key
+      flag the core must enforce to stay correct (DMT_KF_EVENT, REQ-ING-EVK-001) and a
+      dmt_principal_t field (event_queue_bound, REQ-ING-EVK-002): a core built for major 1 would
+      store event keys as state without noticing, so it must fail to build or link against these
+      tables instead.
+    acceptance_criteria: >-
+      A C check pins DMT_TIV_MAJOR == 2 and DMT_TIV_MINOR == 0, the dmt_principal_t size and the
+      event_queue_bound offset; the table walk references dmt_tiv_major_2; contract.json's tiv
+      equals the header's major.minor.
+  # -- event keys (every write delivered, never coalesced) --------------------------------------
+  REQ-ING-EVK-001:
+    name: Event key declaration and refusals
+    subsystem: Table interface
+    description: >-
+      A key may declare `event = true`: every write is an event delivered to every reader, never
+      coalesced, and the store keeps no value. Its dmt_keys row carries DMT_KF_EVENT (0x0100) and
+      contract.json gives the key `"event": true` (false on every other key). An event key is
+      refused, naming the key, when it is a struct key, when it persists (persistence other than
+      none, or survives_reset, which an MFG namespace implies), when it declares no write_rate
+      (the rate sizes the readers' event rings and caps the writer), or when it has a default for
+      the variant (there is no stored value to default).
+    acceptance_criteria: >-
+      An event key generates with DMT_KF_EVENT in its flags and event true in contract.json, and
+      no other key has the bit; each of the four refusals names the key and nothing is written.
+  REQ-ING-EVK-002:
+    name: Event queue bound
+    subsystem: Table interface
+    description: >-
+      Each principal's event_queue_bound, appended to dmt_principal_t and given in contract.json,
+      is the queue_bound formula (max(min_queue, ceil(headroom_pct * SUM rate_per_day *
+      latency_budget_ms / (100 * 86_400_000)))) over the event keys it may read, and 0 when it
+      may read none. queue_bound counts only the non-event keys it may read (events never enter
+      the state queue), and the in-process floors follow: the snapshot floor counts no event key
+      (an event is never in a snapshot) and the queue floor adds each in-process principal's
+      event_queue_bound times its widest readable event key.
+    acceptance_criteria: >-
+      A hand-computed event_queue_bound matches; a principal reading no event key has 0; adding a
+      readable event key leaves queue_bound and the snapshot floor unchanged and raises the queue
+      floor by event_queue_bound times its size.
+  REQ-ING-EVK-003:
+    name: Event class frozen within a major
+    subsystem: Table interface
+    description: >-
+      Against --previous-contract, a key that changes between event and state in a minor is
+      refused, naming the key: a reader of an event key handles every write, a reader of a state
+      key the latest value, so the change breaks every reader and is a major. A previous
+      contract.json without the field reads as state.
+    acceptance_criteria: >-
+      Making a released key an event key in a minor is refused with its path, and so is the
+      reverse; the same change with a major bump generates.
+  REQ-ING-EVK-004:
+    name: Edge marker on the tinyfsm event structs
+    subsystem: Contract mode
+    description: >-
+      With --emit-tinyfsm in contract mode, an event key is in the per-principal event lists like
+      any key its principal may read, and every event struct of tinyfsm/dm_key_events.hpp states
+      `static constexpr bool edge`: true for an event key, false for a state key, so a consumer
+      tells edges from state changes at compile time. Model mode's structs are unchanged.
+    acceptance_criteria: >-
+      The struct of an event key states edge = true and every other struct edge = false; a C++
+      translation unit reads the marker through a principal's list; model-mode output is
+      byte-identical.
   REQ-ING-RNG-001:
     name: Units, ranges, discrete sets, sentinels and scale
     subsystem: Contract mode
@@ -1311,6 +1380,22 @@ requirements:
       event's key gives its bytes, another key's event or an event without a buffer is a type
       mismatch; a struct key on one variant has a view on that variant only; a principal without a
       struct read right has none.
+  REQ-ING-SDK-007:
+    name: Key classes in the SDK context
+    subsystem: Contract mode
+    description: >-
+      Per principal, the SDK context lists every key it has a right on (`keys`, key ID order),
+      each with its name (namespace_class_key), path, key ID, class and read and write flags, and
+      groups the keys it may read by class (`read_by_class`), so a binding renders the key lists
+      of a selective subscription and the key ID defines of what it reads without a key ID typed
+      by hand. The classes are event (an event key), command, result and dedupe (the keys of a
+      command type) and state (every other key); every class is present, empty when it has no
+      key. An accessor states whether its key is an event key (`event`); an event key has no
+      getter, since the store keeps no value of it, and its setter is how the event is emitted.
+    acceptance_criteria: >-
+      Through the test binding, each principal's per-class lists hold exactly the keys its read
+      rights give, by class, in key ID order, and compile as strict C11; an event key a principal
+      writes has a setter and no getter; a principal reading no event key has an empty event list.
   # -- struct value headers ---------------------------------------------------------------------
   REQ-ING-HDR-001:
     name: Struct value header declaration
