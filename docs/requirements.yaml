@@ -298,6 +298,25 @@ requirements:
       model order and dm_event_count gives its length; the consumer supplies both templates.
     acceptance_criteria: >-
       The list instantiates against tinyfsm with the right size and only tinyfsm events.
+  REQ-ING-EVT-004:
+    name: Per-principal event type lists in contract mode
+    subsystem: Contract mode
+    description: >-
+      With --contract and --emit-tinyfsm, tinyfsm/dm_key_events.hpp declares one empty
+      tinyfsm::Event struct, FSM_EVENT_<KEY PATH>, for every key some principal may read, grouped
+      by namespace and class in key ID order, and each principal gets
+      tinyfsm/dm_key_event_list_<principal>.hpp: dm_event_list_<principal><KE, L> pairs every key
+      that principal may read (its read grants, the variant's) with its event struct as
+      L<KE<0x<key ID>U, FSM_EVENT_<KEY PATH>>, ...> in key ID order, and
+      dm_event_count_<principal> gives its length; a principal that may read no key gets an
+      empty list. The files carry the ingot version and commit. Without --emit-tinyfsm contract
+      mode writes none of them, and nothing is written when the contract is refused.
+    acceptance_criteria: >-
+      For every principal of a generic model, the list holds exactly the key IDs its read rights
+      in contract.json give, in key ID order, each paired with the struct named after its path;
+      the header declares exactly the structs the lists use; one C++ translation unit including
+      every principal's list instantiates each against a consumer's KE and L with the right size
+      and IDs; no tinyfsm/ directory without the flag.
 
   # -- DM-compat surface (upstream --dm-compat) ---------------------------------------------------
   REQ-ING-CMP-001:
