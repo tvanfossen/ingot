@@ -111,6 +111,9 @@ is fired after successful set operations.
 .B \-\-emit\-tinyfsm
 Emit C++ tinyfsm event types and a dispatch wrapper for event keys, plus
 \fBdm_key_has_event()\fR and \fBdm_key_namespace()\fR predicates. C targets only.
+With \fB\-\-contract\fR: \fBtinyfsm/dm_key_events.hpp\fR and, per principal,
+\fBtinyfsm/dm_key_event_list_\fIprincipal\fB.hpp\fR, the (key ID, event) type
+list of exactly the keys that principal may read.
 .TP
 .B \-\-dm\-compat
 Emit the DM-shaped C compatibility surface: \fBDATAMODEL_GET_\fR/\fBSET_\fR

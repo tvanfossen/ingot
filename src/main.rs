@@ -70,7 +70,9 @@ struct Cli {
     no_events: bool,
 
     /// Emit C++/tinyfsm event structs + dispatch-by-key wrapper for event keys
-    /// (additive, opt-in; independent of --no-events; C99 output unchanged)
+    /// (additive, opt-in; independent of --no-events; C99 output unchanged).
+    /// With --contract: tinyfsm/dm_key_events.hpp and, per principal, the
+    /// (key ID, event) type list of exactly the keys it may read
     #[arg(long)]
     emit_tinyfsm: bool,
 
@@ -261,10 +263,12 @@ fn warn_c_only_flags(cli: &Cli) {
 ///
 /// v2: the shadow composer's buffer.
 /// v3: the SDK binding.
-/// @version 3
+/// v4: --emit-tinyfsm.
+/// @version 4
 /// @req REQ-ING-TIV-002
 /// @req REQ-ING-DSH-005
 /// @req REQ-ING-SDK-004
+/// @req REQ-ING-EVT-004
 fn contract_options<'a>(cli: &'a Cli, contract: &'a std::path::Path) -> contract::Options<'a> {
     contract::Options {
         contract,
@@ -274,6 +278,7 @@ fn contract_options<'a>(cli: &'a Cli, contract: &'a std::path::Path) -> contract
         allow_dirty: cli.allow_dirty_ingot,
         shadow_buffer: cli.shadow_buffer,
         sdk_binding: cli.sdk_binding.as_deref(),
+        emit_tinyfsm: cli.emit_tinyfsm,
     }
 }
 
