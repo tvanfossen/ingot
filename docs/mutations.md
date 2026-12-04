@@ -1722,3 +1722,21 @@ EVK11, EVK12, EVK13 and EVK16 were re-run on the final tests after they were spl
 | EVK14 | src/contract/emit.rs | `..., event_queue_bound(tables, i)` | `..., 0` | the principal row carries event_queue_bound | KILLED | the_event_queue_bound_counts_the_readable_event_keys_only |
 | EVK15 | src/contract/snapshot.rs | `event: k.event,` | `event: false,` | contract.json states the event class | KILLED | an_event_key_carries_the_flag_and_only_it_does |
 | EVK16 | src/contract/sdk.rs | `for k in keys.iter().filter(\|k\| k.read) {` | `for k in keys.iter() {` | read_by_class holds only readable keys | KILLED | each_principal_s_read_keys_are_listed_by_class |
+
+## Namespace enum constants (REQ-ING-TIV-021)
+
+One mechanism per mutation, restored from a scratch copy, test commands
+`--test namespace_enums --test topic_var_enums --test enum_constants`. Red observed first: with
+`src/contract/{constants,previous,snapshot}.rs` and `templates/dmt_constants.h` at the catalog
+commit, 6 of the 8 `namespace_enums` tests failed; the 2 that passed are the accept path
+(`a_minor_may_add_an_enum_and_keep_it`) and the written-once case, which NE2 kills on the new code.
+NE4 was re-run after the contract.json map moved into `enums_json`.
+
+| id | file | from | to | mechanism | status | killed by |
+|---|---|---|---|---|---|---|
+| NE1 | src/contract/constants.rs | `for (reference, values) in &tables.enums {` | `... in tables.enums.iter().take(0) {` | every declared enum gets constants | KILLED | an_unused_enum_is_defined_as_its_variant_resolves_it a_key_s_enum_is_defined_under_both_names a_clash_with_a_key_constant_of_another_enum_is_refused |
+| NE2 | src/contract/constants.rs | `.filter(\|c\| !written(c)),` | `.filter(\|_\| true),` | a constant equal to a key constant of an equal enum is written once | KILLED | a_constant_of_an_equal_enum_is_written_once |
+| NE3 | src/contract/constants.rs | `*code == c.value && *e == values` | `*code == c.value` | only an equal enum's constant is left out; another enum's clash is refused | KILLED | a_clash_with_a_key_constant_of_another_enum_is_refused |
+| NE4 | src/contract/snapshot.rs | `enums: enums_json(tables),` | `enums: BTreeMap::new(),` | contract.json lists every declared enum | KILLED | contract_json_lists_every_declared_enum a_minor_may_not_remove_an_enum_or_renumber_a_value an_unused_enum_changes_only_its_constants_its_entry_and_the_model_hash |
+| NE5 | src/contract/previous.rs | `enum_codes_kept(prev, cur, errors);` | (deleted) | a minor keeps every previous enum and its codes | KILLED | a_minor_may_not_remove_an_enum_or_renumber_a_value |
+| NE6 | templates/dmt_constants.h | `{%- if declared_enums %}` | `{%- if false %}` | the header comment describes the namespace enums | KILLED | an_unused_enum_is_defined_as_its_variant_resolves_it |
