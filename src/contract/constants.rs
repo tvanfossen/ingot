@@ -1,7 +1,8 @@
-//! `dmt_constants.h`: the code of every value of every enum key, of every command's outcome enum
-//! and of every enum a topic var names as a named C constant, `DMT_E_<KEY OR COMMAND PATH>_<VALUE>`
-//! or `DMT_E_<NAMESPACE>_<ENUM>_<VALUE>`, for the variant the tables resolve, so a consumer never
-//! writes an enum code by hand. The header is per model and outside the table interface.
+//! `dmt_constants.h`: the code of every value of every enum key and of every command's outcome
+//! enum, `DMT_E_<KEY OR COMMAND PATH>_<VALUE>`, and of every enum the namespaces declare (those
+//! topic vars name among them), `DMT_E_<NAMESPACE>_<ENUM>_<VALUE>`, as named C constants for the
+//! variant the tables resolve, so a consumer never writes an enum code by hand. The header is per
+//! model and outside the table interface.
 
 use super::enums::ResolvedEnum;
 use super::keys::Errors;
@@ -47,16 +48,15 @@ pub fn var_enums(tables: &Tables) -> BTreeMap<&str, &ResolvedEnum> {
         .collect()
 }
 
-/// Every enum a constant is generated for, with the path it is named after: each enum key's
-/// enum and each command's outcome enum at its command key, in key ID order, then each enum a
-/// topic var names, in reference order.
+/// Each enum key's enum and each command's outcome enum at its command key, with the path its
+/// constants are named after, in key ID order.
 ///
 /// v2: the enums topic vars name, after the keyed ones.
-/// @version 2
+/// v3: the keyed enums only; every declared enum follows in `enum_constants`.
+/// @version 3
 /// @req REQ-ING-TIV-017
 /// @req REQ-ING-TIV-018
-/// @req REQ-ING-TOP-008
-fn sources(tables: &Tables) -> Vec<(&str, &ResolvedEnum)> {
+fn keyed_sources(tables: &Tables) -> Vec<(&str, &ResolvedEnum)> {
     let keys = tables
         .keys
         .iter()
@@ -67,32 +67,59 @@ fn sources(tables: &Tables) -> Vec<(&str, &ResolvedEnum)> {
         .filter_map(|c| c.outcome.as_ref().map(|e| (c.keys[0], c.path.as_str(), e)));
     let mut keyed: Vec<_> = keys.chain(commands).collect();
     keyed.sort_by_key(|(id, _, _)| *id);
-    let keyed = keyed.into_iter().map(|(_, path, e)| (path, e));
-    keyed.chain(var_enums(tables)).collect()
+    keyed.into_iter().map(|(_, path, e)| (path, e)).collect()
 }
 
-/// The constants of every enum key and command outcome, in key ID order, then of every enum a
-/// topic var names, each one's values in code order.
+/// The constants of one enum named after `path`, in code order.
+///
+/// @version 1
+/// @req REQ-ING-TIV-017
+/// @req REQ-ING-TIV-021
+fn constants_of(path: &str, values: &ResolvedEnum) -> Vec<EnumConstant> {
+    let mut mine: Vec<EnumConstant> = values
+        .iter()
+        .map(|(name, m)| EnumConstant {
+            name: name_of(path, name),
+            value: m.value,
+            key: path.to_string(),
+        })
+        .collect();
+    mine.sort_by_key(|c| c.value);
+    mine
+}
+
+/// The constants of every enum key and command outcome, in key ID order, then of every enum the
+/// namespaces declare (the enums topic vars name among them), in `namespace::enum` order, each
+/// one's values in code order. A declared enum's constant equal in name and code to a keyed
+/// constant of an equal enum is left out: it is already written, at the key's place.
 ///
 /// v2: command outcomes, at their command key's ID.
 /// v3: the enums topic vars name.
-/// @version 3
+/// v4: every declared enum, used or not.
+/// @version 4
 /// @req REQ-ING-TIV-017
 /// @req REQ-ING-TIV-018
 /// @req REQ-ING-TOP-008
+/// @req REQ-ING-TIV-021
 pub fn enum_constants(tables: &Tables) -> Vec<EnumConstant> {
     let mut all = Vec::new();
-    for (path, values) in sources(tables) {
-        let mut mine: Vec<EnumConstant> = values
-            .iter()
-            .map(|(name, m)| EnumConstant {
-                name: name_of(path, name),
-                value: m.value,
-                key: path.to_string(),
-            })
-            .collect();
-        mine.sort_by_key(|c| c.value);
+    let mut keyed: BTreeMap<String, (i64, &ResolvedEnum)> = BTreeMap::new();
+    for (path, values) in keyed_sources(tables) {
+        let mine = constants_of(path, values);
+        keyed.extend(mine.iter().map(|c| (c.name.clone(), (c.value, values))));
         all.extend(mine);
+    }
+    for (reference, values) in &tables.enums {
+        let written = |c: &EnumConstant| {
+            keyed
+                .get(&c.name)
+                .is_some_and(|(code, e)| *code == c.value && *e == values)
+        };
+        all.extend(
+            constants_of(reference, values)
+                .into_iter()
+                .filter(|c| !written(c)),
+        );
     }
     all
 }
@@ -139,10 +166,12 @@ pub fn check(tables: &Tables, errors: &mut Errors) {
 ///
 /// v2: and the struct value headers.
 /// v3: whether a topic var names an enum.
-/// @version 3
+/// v4: whether the namespaces declare any enum.
+/// @version 4
 /// @req REQ-ING-TIV-017
 /// @req REQ-ING-HDR-002
 /// @req REQ-ING-TOP-008
+/// @req REQ-ING-TIV-021
 pub fn write(
     tera: &Tera,
     tables: &Tables,
@@ -162,6 +191,7 @@ pub fn write(
     ctx.insert("constants", &enum_constants(tables));
     ctx.insert("headers", &super::header::views(tables));
     ctx.insert("var_enums", &!var_enums(tables).is_empty());
+    ctx.insert("declared_enums", &!tables.enums.is_empty());
     render_template(tera, "dmt_constants.h", &ctx, output_dir)?;
     Ok(())
 }

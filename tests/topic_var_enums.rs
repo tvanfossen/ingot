@@ -73,6 +73,27 @@ fn compiles_with(gen: &Path, constant: &str) {
     compile("c++", &[&strict[..], &["-x", "c++", file]].concat());
 }
 
+/// @brief The drive::mode defines of `gen`, asserted contiguous and after the key constants of
+/// drive.settings.mode.
+/// v2: contiguous after the key constants (every declared enum follows, not only var enums).
+/// @version 2
+fn drive_mode_defines(gen: &Path) -> Vec<String> {
+    let all = defines(gen);
+    let mine: Vec<String> = all
+        .iter()
+        .filter(|d| d.starts_with("#define DMT_E_DRIVE_MODE_"))
+        .cloned()
+        .collect();
+    let first = all.iter().position(|d| *d == mine[0]).unwrap();
+    assert_eq!(all[first..first + mine.len()], mine[..], "contiguous");
+    let keyed = all
+        .iter()
+        .rposition(|d| d.starts_with("#define DMT_E_DRIVE_SETTINGS_MODE_"))
+        .unwrap();
+    assert!(first > keyed, "after the key constants");
+    mine
+}
+
 #[test]
 fn a_var_s_enum_is_defined_once_as_its_variant_resolves_it() {
     let dir = unique_dir("var_enum_variant");
@@ -82,16 +103,7 @@ fn a_var_s_enum_is_defined_once_as_its_variant_resolves_it() {
     let (a, b) = (dir.join("sku_a"), dir.join("sku_b"));
     generated(&contract, &a, &["--variant", "sku_a"]);
     generated(&contract, &b, &["--variant", "sku_b"]);
-    let of = |gen: &Path| {
-        let all = defines(gen);
-        let mine: Vec<String> = all
-            .iter()
-            .filter(|d| d.starts_with("#define DMT_E_DRIVE_MODE_"))
-            .cloned()
-            .collect();
-        assert_eq!(all[all.len() - mine.len()..], mine[..], "last, contiguous");
-        mine
-    };
+    let of = drive_mode_defines;
     let on_a = [
         "#define DMT_E_DRIVE_MODE_OFF 0",
         "#define DMT_E_DRIVE_MODE_ECO 1",
@@ -145,9 +157,12 @@ fn without_a_var_enum_nothing_names_one() {
     );
     let h = fs::read_to_string(gen.join("dmt_constants.h")).unwrap();
     assert!(!h.contains("Topic var enums"), "{h}");
-    assert!(!defines(&gen)
-        .iter()
-        .any(|d| d.contains("DMT_E_DRIVE_MODE_")));
+    assert!(
+        defines(&gen)
+            .iter()
+            .any(|d| d.contains("DMT_E_DRIVE_MODE_")),
+        "a declared enum is defined with or without a var"
+    );
     let _ = fs::remove_dir_all(&dir);
 }
 

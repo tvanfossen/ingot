@@ -10,6 +10,13 @@
  * DMT_E_<NAMESPACE>_<ENUM>_<VALUE>, once per enum, after the constants above. Kept within a
  * major.
 {%- endif %}
+{%- if declared_enums %}
+ *
+ * Namespace enums: the code of every value of every enum the namespaces declare, used by a key,
+ * a command, a topic var or only inside a payload, DMT_E_<NAMESPACE>_<ENUM>_<VALUE>, once per
+ * enum in name order, after the key and command constants (a value already defined under the
+ * same name by a key of the same enum is not repeated). Kept within a major.
+{%- endif %}
 {%- if headers %}
  *
  * Struct value headers: a struct key that declares a header starts its value with it, every

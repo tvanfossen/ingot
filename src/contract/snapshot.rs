@@ -43,6 +43,10 @@ pub struct Snapshot {
     /// Name to code of each enum a topic var names, by `namespace::enum`; absent when none does.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub var_enums: BTreeMap<String, BTreeMap<String, i64>>,
+    /// Name to code of every enum the namespaces declare, by `namespace::enum`; absent when none
+    /// is declared, and in older snapshots.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub enums: BTreeMap<String, BTreeMap<String, i64>>,
     /// The shadow wire mapping's rows and sizes; absent when the model maps nothing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shadow: Option<serde_json::Value>,
@@ -299,8 +303,10 @@ fn access_name(bits: u8) -> Option<String> {
 /// v5: the shadow wire mapping.
 /// v6: the codes of the enums topic vars name.
 /// v7: the table interface version from types::TIV; the log streams.
-/// @version 7
+/// v8: the codes of every declared enum; the ingot build from IngotJson::of.
+/// @version 8
 /// @return the snapshot.
+/// @req REQ-ING-TIV-021
 /// @req REQ-ING-LOG-005
 /// @req REQ-ING-TIV-001
 /// @req REQ-ING-TOP-008
@@ -318,16 +324,14 @@ pub fn snapshot(tables: &Tables, commit: &str) -> Snapshot {
         units: tables.units.clone().unwrap_or_default(),
         error_groups: tables.error_groups.clone(),
         model_hash: tables.model_hash.clone(),
-        ingot: IngotJson {
-            version: env!("CARGO_PKG_VERSION").to_string(),
-            commit: commit.to_string(),
-        },
+        ingot: IngotJson::of(commit),
         keys: tables.keys.iter().map(key_json).collect(),
         reserved: tables.reserved.clone(),
         principals: principals_json(tables),
         rights: rights_json(tables),
         commands: commands_json(tables),
         var_enums: var_enums_json(tables),
+        enums: enums_json(tables),
         shadow: super::shadow::json(tables),
         log_streams: super::log_streams::json(tables),
     }
@@ -341,6 +345,31 @@ fn var_enums_json(tables: &Tables) -> BTreeMap<String, BTreeMap<String, i64>> {
     super::constants::var_enums(tables)
         .into_iter()
         .map(|(r, e)| (r.to_string(), enum_numbers(e)))
+        .collect()
+}
+
+impl IngotJson {
+    /// This ingot build: its package version and `commit`.
+    ///
+    /// @version 1
+    /// @req REQ-ING-TIV-009
+    fn of(commit: &str) -> Self {
+        IngotJson {
+            version: env!("CARGO_PKG_VERSION").to_string(),
+            commit: commit.to_string(),
+        }
+    }
+}
+
+/// Name to code of every enum the namespaces of `tables` declare, by `namespace::enum`.
+///
+/// @version 1
+/// @req REQ-ING-TIV-021
+fn enums_json(tables: &Tables) -> BTreeMap<String, BTreeMap<String, i64>> {
+    tables
+        .enums
+        .iter()
+        .map(|(r, e)| (r.clone(), enum_numbers(e)))
         .collect()
 }
 

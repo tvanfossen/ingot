@@ -111,15 +111,18 @@ fn keys_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
 /// v5: the shadow wire mapping; the per-key checks moved to `keys_kept`.
 /// v6: command outcomes.
 /// v7: the codes of the enums topic vars name.
-/// @version 7
+/// v8: the codes of every declared enum (absent from older snapshots).
+/// @version 8
 /// @req REQ-ING-TIV-012
 /// @req REQ-ING-SHD-006
 /// @req REQ-ING-TIV-018
 /// @req REQ-ING-TOP-008
+/// @req REQ-ING-TIV-021
 fn minor_additive(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
     keys_kept(prev, cur, errors);
     outcomes_kept(prev, cur, errors);
     var_enum_codes_kept(prev, cur, errors);
+    enum_codes_kept(prev, cur, errors);
     let old_paths: BTreeSet<&str> = prev.keys.iter().map(|k| k.path.as_str()).collect();
     new_keys_at_this_version(prev, cur, &old_paths, errors);
     principals_unchanged(prev, cur, errors);
@@ -358,6 +361,21 @@ fn var_enum_codes_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
         if new.is_some_and(|n| !members_kept(Some(old), Some(n))) {
             errors.push(format!(
                 "enum {name}: a value a topic var carries was removed or changed its code in a minor"
+            ));
+        }
+    }
+}
+
+/// Every previous declared enum is still declared and keeps each (name, code) pair (its
+/// constants and the payloads that carry it are kept within a major).
+///
+/// @version 1
+/// @req REQ-ING-TIV-021
+fn enum_codes_kept(prev: &Snapshot, cur: &Snapshot, errors: &mut Errors) {
+    for (name, old) in &prev.enums {
+        if !members_kept(Some(old), cur.enums.get(name)) {
+            errors.push(format!(
+                "enum {name}: it was removed, or a value was removed or changed its code, in a minor"
             ));
         }
     }
